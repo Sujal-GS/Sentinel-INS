@@ -1,0 +1,133 @@
+"""Embedded Snort 3 Signature Matching Engine.
+
+Parses Snort 3 rule definitions, matches incoming HTTP request logs
+against content/PCRE signatures, and generates structured Snort alert events.
+"""
+from __future__ import annotations
+
+from pathlib import Path
+import re
+from typing import Any, Dict, List, Optional
+
+
+class SnortRule:
+    """Represents a compiled Snort 3 rule."""
+
+    def __init__(
+        self,
+        sid: int,
+        msg: str,
+        classtype: str,
+        contents: List[str],
+        nocase_flags: List[bool],
+        pcre_patterns: List[str],
+    ):
+        self.sid = sid
+        self.msg = msg
+        self.classtype = classtype
+        self.contents = contents
+        self.nocase_flags = nocase_flags
+        self.compiled_pcres = [re.compile(p, re.IGNORECASE) for p in pcre_patterns]
+
+    def matches(self, payload: str) -> bool:
+        """Check if incoming request payload triggers this rule."""
+        # 1. Content checks
+        for content, nocase in zip(self.contents, self.nocase_flags):
+            if nocase:
+                if content.lower() not in payload.lower():
+                    return False
+            else:
+                if content not in payload:
+                    return False
+
+        # 2. PCRE checks
+        for pcre in self.compiled_pcres:
+            if not pcre.search(payload):
+                return False
+
+        return True
+
+
+class Snort3Engine:
+    """Loads and executes custom Snort 3 rules against request payloads."""
+
+    def __init__(self, rules_file: Optional[Path] = None):
+        self.rules_file = rules_file or Path("ids/snort/rules/sentinel.rules")
+        self.rules: List[SnortRule] = []
+        if self.rules_file.exists():
+            self.load_rules(self.rules_file)
+
+    def load_rules(self, filepath: Path):
+        """Parse Snort 3 rule definitions from file."""
+        self.rules.clear()
+        with open(filepath, "r", encoding="utf-8") as f:
+            for line in f:
+                line = line.strip()
+                if not line or line.startswith("#"):
+                    continue
+                rule = self._parse_rule_line(line)
+                if rule:
+                    self.rules.append(rule)
+
+    def _parse_rule_line(self, line: str) -> Optional[SnortRule]:
+        try:
+            # Extract options in parentheses
+            opts_match = re.search(r"\((.*)\)", line)
+            if not opts_match:
+                return None
+            opts_str = opts_match.group(1)
+
+            msg_match = re.search(r'msg:"([^"]+)"', opts_str)
+            sid_match = re.search(r'sid:(\d+);', opts_str)
+            class_match = re.search(r'classtype:([^;]+);', opts_str)
+
+            if not msg_match or not sid_match:
+                return None
+
+            msg = msg_match.group(1)
+            sid = int(sid_match.group(1))
+            classtype = class_match.group(1) if class_match else "unknown"
+
+            # Parse content clauses
+            contents = []
+            nocases = []
+            content_matches = re.finditer(r'content:"([^"]+)"(?:,([^;]+))?;', opts_str)
+            for m in content_matches:
+                contents.append(m.group(1))
+                modifiers = m.group(2) or ""
+                nocases.append("nocase" in modifiers)
+
+            # Parse PCRE clauses: matches /.../flags where / can be escaped with \
+            pcres = []
+            pcre_matches = re.finditer(r'pcre:"/(.*?)(?<!\\)/([a-zA-Z]*)";', opts_str)
+            for m in pcre_matches:
+                pat = m.group(1).replace(r"\/", "/")
+                pcres.append(pat)
+
+            return SnortRule(
+                sid=sid,
+                msg=msg,
+                classtype=classtype,
+                contents=contents,
+                nocase_flags=nocases,
+                pcre_patterns=pcres,
+            )
+        except Exception:
+            return None
+
+    def inspect_request(self, method: str, path: str, params: Dict[str, Any], headers: Optional[Dict[str, str]] = None) -> List[Dict[str, Any]]:
+        """Inspect a single HTTP request and return triggered alerts."""
+        alerts = []
+        # Build composite inspection payload
+        param_str = " ".join(f"{k}={v}" for k, v in params.items())
+        header_str = " ".join(f"{k}: {v}" for k, v in (headers or {}).items())
+        full_text = f"{method} {path} ?{param_str} {header_str}"
+
+        for rule in self.rules:
+            if rule.matches(full_text):
+                alerts.append({
+                    "sid": rule.sid,
+                    "msg": rule.msg,
+                    "classtype": rule.classtype,
+                })
+        return alerts

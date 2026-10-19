@@ -1,0 +1,90 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SENTINELProtocolSchemas",
+  "definitions": {
+    "EncryptedEnvelope": {
+      "type": "object",
+      "required": ["version", "sender_id", "recipient_id", "key_id", "nonce", "timestamp", "ciphertext", "tag", "signature"],
+      "properties": {
+        "version": {"type": "string", "enum": ["1.0"]},
+        "sender_id": {"type": "string", "minLength": 1},
+        "recipient_id": {"type": "string", "minLength": 1},
+        "key_id": {"type": "string", "minLength": 1},
+        "nonce": {"type": "string", "minLength": 16},
+        "timestamp": {"type": "number"},
+        "ciphertext": {"type": "string"},
+        "tag": {"type": "string"},
+        "signature": {"type": "string"}
+      },
+      "additionalProperties": false
+    },
+    "Verdict": {
+      "type": "object",
+      "required": ["version", "message_type", "session_id", "src_ip", "stage", "sophistication", "confidence", "evidence", "timestamp", "nonce"],
+      "properties": {
+        "version": {"type": "string", "enum": ["1.0"]},
+        "message_type": {"type": "string", "const": "VERDICT"},
+        "session_id": {"type": "string", "minLength": 1},
+        "src_ip": {"type": "string", "format": "ipv4"},
+        "stage": {"type": "string", "enum": ["RECONNAISSANCE", "PROBING", "EXPLOITATION", "EXFILTRATION"]},
+        "sophistication": {"type": "integer", "minimum": 1, "maximum": 5},
+        "confidence": {"type": "number", "minimum": 0.0, "maximum": 1.0},
+        "evidence": {
+          "type": "array",
+          "items": {"type": "string"}
+        },
+        "timestamp": {"type": "number"},
+        "nonce": {"type": "string", "minLength": 16}
+      },
+      "additionalProperties": false
+    },
+    "Action": {
+      "type": "object",
+      "required": ["version", "message_type", "action_type", "target", "ttl", "reason", "timestamp", "nonce"],
+      "properties": {
+        "version": {"type": "string", "enum": ["1.0"]},
+        "message_type": {"type": "string", "const": "ACTION"},
+        "action_type": {"type": "string", "enum": ["BLOCK", "THROTTLE", "ISOLATE", "REDIRECT"]},
+        "target": {"type": "string"},
+        "ttl": {"type": "integer", "minimum": 0},
+        "reason": {"type": "string"},
+        "timestamp": {"type": "number"},
+        "nonce": {"type": "string", "minLength": 16}
+      },
+      "additionalProperties": false
+    },
+    "MutateCmd": {
+      "type": "object",
+      "required": ["version", "message_type", "seed", "surfaces", "timestamp", "nonce"],
+      "properties": {
+        "version": {"type": "string", "enum": ["1.0"]},
+        "message_type": {"type": "string", "const": "MUTATE_CMD"},
+        "seed": {"type": "integer"},
+        "surfaces": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": ["ROUTES", "PARAM_NAMES", "FAKE_CREDS", "FILE_PATHS", "BANNERS"]
+          }
+        },
+        "timestamp": {"type": "number"},
+        "nonce": {"type": "string", "minLength": 16}
+      },
+      "additionalProperties": false
+    },
+    "Ack": {
+      "type": "object",
+      "required": ["version", "message_type", "ref_nonce", "status", "details", "timestamp", "nonce"],
+      "properties": {
+        "version": {"type": "string", "enum": ["1.0"]},
+        "message_type": {"type": "string", "const": "ACK"},
+        "ref_nonce": {"type": "string", "minLength": 16},
+        "status": {"type": "string", "enum": ["SUCCESS", "FAILURE", "REJECTED"]},
+        "details": {"type": "string"},
+        "timestamp": {"type": "number"},
+        "nonce": {"type": "string", "minLength": 16}
+      },
+      "additionalProperties": false
+    }
+  }
+}
