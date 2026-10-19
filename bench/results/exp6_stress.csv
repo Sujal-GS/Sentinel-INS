@@ -1,0 +1,8 @@
+target_rps,actual_rps,mean_latency_ms,p99_latency_ms,degradation_knee
+10,401.2,2.492,2.812,False
+50,398.1,2.512,2.905,False
+100,330.3,3.027,3.829,False
+200,409.5,2.441,2.69,False
+300,410.6,2.435,2.752,False
+400,416.0,2.404,2.625,True
+500,400.7,2.496,2.972,True

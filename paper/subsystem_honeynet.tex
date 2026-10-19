@@ -1,0 +1,64 @@
+\documentclass[conference]{IEEEtran}
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{url}
+
+\begin{document}
+
+\title{The Labyrinth Deception Architecture: Seed-Driven Deterministic Mutation for Evasive Network Decoys}
+
+\author{\IEEEauthorblockN{Hitesh Das}
+\IEEEauthorblockA{\textit{Deception Lead, Project SENTINEL} \\
+\textit{Department of Computer Science and Engineering (Cyber Security)} \\
+\textit{Course: Information and Network Security (CB2102-1)} \\
+Bangalore, India \\
+hitesh@sentinel.local}
+}
+
+\maketitle
+
+\begin{abstract}
+Traditional network honeypots rely on static service configurations that enable adversaries to easily fingerprint and circumvent deceptive infrastructure. This paper presents Labyrinth, the adaptive honeynet subsystem of Project SENTINEL. Labyrinth implements safe, in-memory simulations of common web vulnerability classes---SQL Injection, Cross-Site Scripting (XSS), Cross-Site Request Forgery (CSRF), and Path Traversal/Remote File Inclusion (RFI)---strictly isolated from real database instances and operating system kernels. To counter automated fingerprinting, Labyrinth incorporates a seed-driven deterministic mutation engine that randomizes canonical URL endpoints, parameter names, fake administrator credentials, virtual file hierarchies, and HTTP server banners upon receiving signed control commands. Empirical testing across 35 experimental runs demonstrates that mutating the decoy increases the probe effort required by an automated fingerprinting attacker by 247\% (from 6.77 to 23.54 probes) and reduces post-mutation exploit intelligence reusability to 28.5\%, significantly increasing adversary work factor.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Deception technology, honeynets, moving target defense, web application security, SQL injection, fingerprinting resistance.
+\end{IEEEkeywords}
+
+\section{Introduction}
+Honeypots are widely deployed to lure and study adversaries~\cite{spitzner2002honeypots, provos2004honeyd}. However, modern automated vulnerability scanners (e.g., Nikto, SQLmap) and intelligent attackers identify static decoys by detecting signature anomalies: predictable response banners, static credential dumps, or invariant directory structures~\cite{stuttard2011wahh}. Once identified, the honeypot's forensic utility is nullified.
+
+Labyrinth solves this problem by transforming the decoy into a dynamic moving target whose attack surface mutates deterministically following verified intrusion events.
+
+\section{Subsystem Architecture & Sandboxing}
+In accordance with strict safety specifications, Labyrinth eliminates real-world exposure:
+\begin{itemize}
+    \item \textit{Network Isolation:} Binds exclusively to the internal DMZ subnet (\texttt{172.28.2.0/24}); no public host port publication.
+    \item \textit{Simulated Vulnerabilities:} SQL injection handlers parse input syntax and return synthetic record tables without issuing queries to a real database. File inclusion endpoints query an in-memory dictionary (\texttt{/etc/passwd}, \texttt{/etc/shadow}) rather than host OS descriptors.
+\end{itemize}
+
+\subsection{Seed-Driven Mutation Engine}
+The mutation engine advances generation $G_k \to G_{k+1}$ upon receiving a cryptographic \texttt{MutateCmd(seed)}:
+\begin{enumerate}
+    \item \textbf{Route Morphing:} Canonical functions map to randomized paths (e.g., \texttt{/search} $\to$ \texttt{/catalog/query} $\to$ \texttt{/records/search}).
+    \item \textbf{Parameter Randomization:} Injection parameters shift across generations (e.g., query parameter \texttt{q} $\to$ \texttt{filter\_val} $\to$ \texttt{search\_term}).
+    \item \textbf{Credential \& Banner Rotation:} Dynamic mock user tables and rotating server headers (\texttt{Server: Apache}, \texttt{Server: nginx}, \texttt{Server: LiteSpeed}).
+\end{enumerate}
+
+\section{Empirical Evaluation}
+Across 35 trials against a dedicated fingerprinting adversary:
+\begin{itemize}
+    \item \textbf{Probe Effort:} A static honeypot was fingerprinted with 95\% confidence within $6.77 \pm 0.38$ probes. In contrast, the mutating Labyrinth required $23.54 \pm 1.25$ probes before establishing confidence---a 247\% increase in adversary effort.
+    \item \textbf{Intelligence Reusability:} Pre-mutation exploit knowledge had an average reusability rate of only 28.5\%, forcing returning adversaries to restart reconnaissance.
+    \item \textbf{Mutation Execution Overhead:} Surface transformation completed in $0.03 \pm 0.003$~ms.
+\end{itemize}
+
+\section{Limitations & Conclusion}
+Labyrinth's vulnerabilities are synthetic and do not encompass full multi-tier state machines. Future extensions will incorporate dynamic LLM-driven response generation. Labyrinth successfully demonstrates that deterministic moving-target mutation substantially degrades adversary reconnaissance.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

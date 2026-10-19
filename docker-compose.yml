@@ -1,0 +1,94 @@
+services:
+  # 1. Custom PKI CA Service
+  pki:
+    build: .
+    container_name: sentinel-pki
+    command: ["python", "pki/demo_pki.py"]
+    networks:
+      control_net:
+        ipv4_address: 172.28.3.10
+    restart: "no"
+
+  # 2. Adaptive Honeynet (Labyrinth)
+  honeynet:
+    build: .
+    container_name: sentinel-honeynet
+    command: ["python", "honeynet/app.py"]
+    ports:
+      - "127.0.0.1:8080:8080"
+    networks:
+      attacker_net:
+        ipv4_address: 172.28.1.50
+      dmz_net:
+        ipv4_address: 172.28.2.50
+      control_net:
+        ipv4_address: 172.28.3.50
+    restart: unless-stopped
+
+  # 3. ML + Snort IDS Engine
+  ids:
+    build: .
+    container_name: sentinel-ids
+    command: ["python", "ids/demo_ids.py"]
+    networks:
+      dmz_net:
+        ipv4_address: 172.28.2.20
+      control_net:
+        ipv4_address: 172.28.3.20
+    restart: "no"
+
+  # 4. Autonomous Response Engine
+  response:
+    build: .
+    container_name: sentinel-response
+    cap_add:
+      - NET_ADMIN
+    command: ["python", "response/demo_response.py"]
+    networks:
+      control_net:
+        ipv4_address: 172.28.3.30
+    restart: "no"
+
+  # 5. Live SOC Dashboard Visualizer
+  dashboard:
+    build: .
+    container_name: sentinel-dashboard
+    command: ["python", "dashboard/app.py"]
+    ports:
+      - "127.0.0.1:8000:8000"
+    networks:
+      control_net:
+        ipv4_address: 172.28.3.5
+    restart: unless-stopped
+
+  # 6. Attacker Container
+  attacker:
+    build: .
+    container_name: sentinel-attacker
+    command: ["python", "scripts/run_staged_demo.py"]
+    networks:
+      attacker_net:
+        ipv4_address: 172.28.1.100
+    depends_on:
+      - honeynet
+    restart: "no"
+
+networks:
+  attacker_net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.28.1.0/24
+          gateway: 172.28.1.1
+  dmz_net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.28.2.0/24
+          gateway: 172.28.2.1
+  control_net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.28.3.0/24
+          gateway: 172.28.3.1

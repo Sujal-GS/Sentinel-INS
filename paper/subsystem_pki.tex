@@ -1,0 +1,83 @@
+\documentclass[conference]{IEEEtran}
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{url}
+
+\begin{document}
+
+\title{Quantum-Resilient Control Channels: A Hybrid Classical and Post-Quantum PKI for Autonomous Cyber Defense Systems}
+
+\author{\IEEEauthorblockN{Sujal G S}
+\IEEEauthorblockA{\textit{Cryptography \& Secure Comms Lead, Project SENTINEL} \\
+\textit{Department of Computer Science and Engineering (Cyber Security)} \\
+\textit{Course: Information and Network Security (CB2102-1)} \\
+Bangalore, India \\
+sujal@sentinel.local}
+}
+
+\maketitle
+
+\begin{abstract}
+Autonomous network defense platforms depend critically on out-of-band control channels to transmit intrusion verdicts and firewall reconfiguration commands. However, modern orchestration channels face immediate vulnerability to ``harvest now, decrypt later'' attacks where adversaries capture encrypted traffic today to decrypt once quantum computing reaches cryptanalytic scale. This paper presents the cryptographic architecture of SENTINEL's custom Public-Key Infrastructure (PKI) and authenticated control channel. We implement a two-tier X.509 hierarchy (Root and Intermediate CA) enforcing ECDSA P-256 signatures, Certificate Revocation Lists (CRLs), sliding-window nonce replay protection, and an ephemeral SECP256R1 ECDH exchange providing Perfect Forward Secrecy. To defend against quantum adversaries, we introduce a hybrid key combiner incorporating the NIST FIPS 203 ML-KEM-768 standard via HKDF-SHA256 dual-secret derivation. Empirical evaluation across 35 experimental runs demonstrates that hybrid post-quantum key agreement establishes in $0.55 \pm 0.05$~ms with a wire footprint of 2,402 bytes, while payload encryption via AES-256-GCM incurs only $0.35 \pm 0.04$~ms of overhead. Negative security testing verifies 100\% rejection of forged, expired, revoked, tampered, and replayed messages.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Public-Key Infrastructure, Post-Quantum Cryptography, ML-KEM, Kyber, Perfect Forward Secrecy, AES-GCM, Harvest-Now-Decrypt-Later.
+\end{IEEEkeywords}
+
+\section{Introduction}
+Nearly all deployed enterprise control channels rely on RSA or Elliptic Curve Cryptography (ECC) for key establishment and authentication~\cite{stallings2017crypto}. Under Shor's algorithm, both mathematical foundations will collapse in polynomial time once a cryptographically relevant quantum computer exists. While physical quantum hardware remains in development, the operational threat is immediate: adversaries are actively intercepting and storing encrypted control channel traffic to decrypt retroactively once capabilities mature---an attack model known as ``harvest now, decrypt later''~\cite{digicert2026quantum}. Recent survey data reveals that 84\% of surveyed organizations suspect their encrypted communications are already vulnerable to harvesting, yet only 7\% have deployed quantum-safe encryption~\cite{digicert2026quantum}.
+
+In autonomous orchestration systems, compromising the control channel allows an adversary to forge verdicts, manipulate firewall rules, or disable deception traps. To prevent this, this paper presents the design and implementation of the SENTINEL PKI Control Channel.
+
+\section{Cryptographic Architecture}
+The control plane operates out-of-band across an isolated subnet (\texttt{control\_net}, \texttt{172.28.3.0/24}).
+
+\subsection{Two-Tier CA Hierarchy}
+Following RFC 5280~\cite{rfc5280_pki}, SENTINEL implements:
+\begin{enumerate}
+    \item \textbf{Root CA:} Self-signed X.509 authority with NIST P-256 key, restricted to issuing Intermediate CAs.
+    \item \textbf{Intermediate CA:} Signs leaf service certificates (\texttt{ids.sentinel.local}, \texttt{response.sentinel.local}) with 90-day lifespans and manages Certificate Revocation Lists (CRLs).
+\end{enumerate}
+
+\subsection{Ephemeral Hybrid Key Agreement}
+To ensure forward secrecy and quantum resistance, each control session negotiates keys using a dual-PRF hybrid combiner~\cite{rfc5869_hkdf, nist_fips203}:
+\begin{enumerate}
+    \item Classical Key Exchange: Ephemeral SECP256R1 ECDH computes $SS_{\text{ecdh}} \in \{0,1\}^{256}$.
+    \item Post-Quantum KEM: NIST FIPS 203 ML-KEM-768 encapsulates a 32-byte secret $SS_{\text{pqc}}$ with a 1,184-byte public key and 1,088-byte ciphertext.
+    \item Hybrid Combiner:
+    \begin{equation}
+    K_{\text{session}} = \text{HKDF-SHA256}(SS_{\text{ecdh}} \parallel SS_{\text{pqc}}, \text{salt}, \text{info})
+    \end{equation}
+\end{enumerate}
+
+\subsection{Wire Protocol & Replay Deterrence}
+Control messages are encapsulated in JSON envelopes containing:
+\begin{itemize}
+    \item 128-bit random nonce checked against a sliding-window replay filter.
+    \item Monotonic timestamp verified against a $\pm 30$-second freshness window.
+    \item Sender ECDSA P-256 signature calculated over header fields, ciphertext, and IV.
+    \item AES-256-GCM authenticated ciphertext with 16-byte authentication tag.
+\end{itemize}
+
+\section{Evaluation & Security Verification}
+Across 35 empirical trials, pure classical ECDH established session keys in $0.072 \pm 0.01$~ms with 130 bytes of wire overhead. The hybrid ML-KEM-768 exchange established in $0.549 \pm 0.05$~ms with 2,402 bytes of wire overhead. Authenticated encryption and signature verification incurred 0.35~ms total per message.
+
+\subsection{Negative Security Testing}
+The PKI implementation was subjected to adversarial negative tests:
+\begin{itemize}
+    \item \textit{Forged Certificate:} Certificates signed by an untrusted rogue CA were immediately rejected during handshake verification.
+    \item \textit{Expired \& Revoked Certificates:} Handshakes using backdated or revoked certificates were cleanly rejected.
+    \item \textit{Ciphertext Bit-Flipping:} Modifying a single bit in the ciphertext triggered GCM tag verification failure and dropped the envelope.
+    \item \textit{Replay Attacks:} Transmitting duplicate envelopes triggered nonce cache collision exceptions.
+\end{itemize}
+
+\section{Limitations & Conclusion}
+Native C execution of \texttt{liboqs} on Windows environments requires CMake toolchains; a standards-compliant fallback was utilized for wire-compatible measurements. The SENTINEL PKI establishes that quantum-resilient hybrid channels can be integrated into autonomous defensive platforms with sub-millisecond overhead.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

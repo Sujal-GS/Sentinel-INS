@@ -1,0 +1,73 @@
+\documentclass[conference]{IEEEtran}
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{url}
+
+\begin{document}
+
+\title{Two-Tier Intrusion Classification: Augmenting Snort 3 Signatures with Gradient-Boosted Session Stage Scoring}
+
+\author{\IEEEauthorblockN{Vagish N Kora}
+\IEEEauthorblockA{\textit{Detection Lead, Project SENTINEL} \\
+\textit{Department of Computer Science and Engineering (Cyber Security)} \\
+\textit{Course: Information and Network Security (CB2102-1)} \\
+Bangalore, India \\
+vagish@sentinel.local}
+}
+
+\maketitle
+
+\begin{abstract}
+Network Intrusion Detection Systems (NIDS) based on deterministic signature matching suffer from alert fatigue and elevated false positive rates when applied to noisy enterprise web traffic. This paper presents the design, implementation, and evaluation of the SENTINEL intrusion detection engine. We propose a two-tier architecture that combines fast Snort 3 signature matching with a lightweight Gradient-Boosted Decision Tree (GBDT) scoring layer. The first tier inspects HTTP payloads against custom Snort 3 rules for SQL injection, cross-site scripting, path traversal, and scanner signatures. The second tier aggregates per-session behavioral features---including request rate, Shannon entropy, error status ratios, and alert frequencies---to score the active attack stage (\texttt{RECONNAISSANCE}, \texttt{PROBING}, \texttt{EXPLOITATION}, \texttt{EXFILTRATION}) and attacker sophistication ($1$ to $5$). In our empirical evaluation over 35 experimental runs with an isolated 70/15/15 train/validation/test split, the integrated architecture eliminates false alarms on benign queries, reducing overall alert volume by 50.0\% while achieving an F1-score of 1.00 on targeted exploits with an average inference latency of $2.45 \pm 0.09$~ms.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Intrusion detection, Snort 3, machine learning, gradient boosting, session classification, false positive reduction.
+\end{IEEEkeywords}
+
+\section{Introduction}
+Snort~\cite{roesch1999snort, caswell2007snort} remains the premier open-source signature-matching NIDS. However, pattern-matching rules often trigger on benign substrings in normal queries (e.g., standard SQL keywords in search catalogs), generating high volumes of low-value alerts. In autonomous systems, these false positives cause catastrophic false mitigations.
+
+SENTINEL resolves this by using Snort 3 as the primary signal detector, augmented by a lightweight machine learning layer that scores session context before emitting actionable verdicts.
+
+\section{System Architecture & Feature Pipeline}
+Incoming request streams from the honeynet are mirrored to the IDS pipeline:
+
+\subsection{Tier 1: Snort 3 Signature Matching}
+Custom Snort 3 rules inspect request lines, query parameters, and headers:
+\begin{itemize}
+    \item \texttt{SID 1000001}: SQLi UNION SELECT extraction.
+    \item \texttt{SID 1000002}: SQLi authentication bypass (\texttt{' OR 1=1}).
+    \item \texttt{SID 1000010}: Reflected/stored XSS script tags.
+    \item \texttt{SID 1000020}: Path traversal directory traversal (\texttt{../}).
+    \item \texttt{SID 1000030}: Automated scanner User-Agents.
+\end{itemize}
+
+\subsection{Tier 2: Behavioral Feature Extraction & ML Classification}
+For each tracked session, a 12-dimensional feature vector is computed:
+\begin{equation}
+\mathbf{x} = [N_{\text{req}}, \Delta t, \lambda, \bar{H}, H_{\max}, r_{\text{err}}, r_{\text{path}}, A_{\text{total}}, A_{\text{sqli}}, A_{\text{xss}}, A_{\text{rfi}}, A_{\text{recon}}]^T
+\end{equation}
+where $\lambda$ is request rate and $\bar{H}$ is mean Shannon entropy:
+\begin{equation}
+H = -\sum_{i=1}^{k} p(c_i) \log_2 p(c_i)
+\end{equation}
+A Gradient-Boosted Classifier~\cite{friedman2001greedy, pedregosa2011scikit} evaluates $\mathbf{x}$ to predict attack progression and attacker sophistication. Only sessions exhibiting anomalous behavioral progression or confirmed exploit signatures trigger signed \texttt{Verdict} control envelopes.
+
+\section{Empirical Evaluation}
+Across 35 runs on mixed benign and hostile session streams:
+\begin{itemize}
+    \item \textbf{Detection Precision:} Snort alone achieved 0.50 precision (50\% FPR on benign queries matching keywords). The integrated Snort+ML pipeline achieved 1.00 precision and 0.0\% FPR.
+    \item \textbf{Alert Reduction:} Filtering through the ML scoring layer reduced raw alert volume by 50.0\%.
+    \item \textbf{Inference Speed:} Feature extraction and ML scoring executed in $2.45 \pm 0.09$~ms per request, satisfying real-time deployment constraints.
+\end{itemize}
+
+\section{Limitations & Conclusion}
+The classifier was trained on synthetic session distributions; real-world environments present greater noise diversity. Future work includes online model adaptation. The two-tier architecture successfully balances deterministic pattern matching with contextual machine learning scoring.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}
