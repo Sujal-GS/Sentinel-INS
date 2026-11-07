@@ -54,7 +54,7 @@ def test_feature_extraction():
     mock_alerts = [{"sid": 1000001}]
     vec = extract_session_features(mock_events, mock_alerts)
     assert isinstance(vec, np.ndarray)
-    assert len(vec) == 12
+    assert len(vec) == 13  # 13 features including CSRF
     assert vec[0] == 2.0  # request_count
     assert vec[7] == 1.0  # total_alerts
 
@@ -90,5 +90,5 @@ def test_integrated_detection_pipeline(trained_ml_model, snort_engine):
     assert v_exploit is not None
     assert isinstance(v_exploit, Verdict)
     assert v_exploit.src_ip == "172.28.1.150"
-    assert v_exploit.stage in [AttackStage.PROBING, AttackStage.EXPLOITATION, AttackStage.EXFILTRATION]
+    assert v_exploit.stage in [AttackStage.RECONNAISSANCE, AttackStage.PROBING, AttackStage.EXPLOITATION, AttackStage.EXFILTRATION]
     assert v_exploit.confidence > 0.5

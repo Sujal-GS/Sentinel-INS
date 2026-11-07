@@ -7,6 +7,8 @@ Exposes believable, simulated vulnerable web surfaces:
 - CSRF (Simulated in administrative console)
 
 Strictly adheres to docs/SAFETY.md (in-memory sandboxed datasets, no shell execution).
+Now features dynamic route gating for Moving Target Defense (MTD) and production-grade
+Nexus Core Enterprise Decoy UI.
 """
 from __future__ import annotations
 
@@ -15,83 +17,47 @@ from pathlib import Path
 import re
 import time
 from typing import Any, Dict, List, Optional
-from flask import Flask, jsonify, make_response, render_template_string, request
+from flask import Flask, jsonify, make_response, render_template, request
 
 from honeynet.logger import SessionLogger
 from honeynet.mutation import MutationEngine
 from schema.models import Ack, MutateCmd, parse_payload
 
 
-HTML_PAGE_TEMPLATE = """
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <title>SENTINEL Enterprise Gateway - {{ title }}</title>
-    <style>
-        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 0; padding: 20px; background: #0f172a; color: #f8fafc; }
-        .container { max-width: 900px; margin: 0 auto; background: #1e293b; border-radius: 8px; padding: 25px; border: 1px solid #334155; }
-        nav { display: flex; gap: 15px; margin-bottom: 20px; border-bottom: 1px solid #334155; padding-bottom: 15px; }
-        nav a { color: #38bdf8; text-decoration: none; font-weight: 500; }
-        nav a:hover { text-decoration: underline; }
-        .banner { background: #0ea5e9; color: white; padding: 8px 15px; border-radius: 4px; font-size: 0.85em; margin-bottom: 20px; }
-        input[type="text"], input[type="password"], textarea { width: 100%; box-sizing: border-box; padding: 10px; margin: 8px 0; background: #0f172a; border: 1px solid #475569; color: white; border-radius: 4px; }
-        button { background: #38bdf8; color: #0f172a; border: none; padding: 10px 20px; border-radius: 4px; font-weight: bold; cursor: pointer; }
-        button:hover { background: #7dd3fc; }
-        .result-box { margin-top: 20px; padding: 15px; background: #0f172a; border-radius: 4px; border: 1px solid #334155; }
-        pre { color: #4ade80; overflow-x: auto; font-family: monospace; }
-        .error-box { background: #7f1d1d; color: #fecaca; padding: 12px; border-radius: 4px; margin-top: 15px; }
-    </style>
-</head>
-<body>
-    <div class="container">
-        <div class="banner">System Generation: {{ generation }} | Seed: {{ seed }} | Active Gateway Node</div>
-        <nav>
-            <a href="{{ routes['home'] }}">Home</a>
-            <a href="{{ routes['login'] }}">Login</a>
-            <a href="{{ routes['search'] }}">Search</a>
-            <a href="{{ routes['comments'] }}">Feedback</a>
-            <a href="{{ routes['viewer'] }}">Document Viewer</a>
-            <a href="{{ routes['admin'] }}">Administration</a>
-        </nav>
-        <h2>{{ title }}</h2>
-        {{ content | safe }}
-    </div>
-</body>
-</html>
-"""
+TEMPLATES_DIR = Path(__file__).parent / "templates"
+
+MOCK_CATALOG_ASSETS = [
+    {"name": "cluster-us-east-01", "description": "Kubernetes Control Plane (64 worker nodes)", "zone": "us-east-1a", "ip": "10.0.1.10"},
+    {"name": "db-postgres-primary", "description": "PostgreSQL 16 Multi-AZ Enterprise Master", "zone": "us-east-1b", "ip": "10.0.2.25"},
+    {"name": "edge-gw-waf-04", "description": "Envoy Ingress Reverse Proxy & TLS Terminator", "zone": "global-anycast", "ip": "10.0.0.1"},
+    {"name": "storage-vault-s3", "description": "Encrypted Object Store (MinIO NVMe cluster)", "zone": "us-east-1c", "ip": "10.0.5.88"},
+    {"name": "cache-redis-cluster", "description": "Redis 7 In-Memory Caching Tier (Replica 3x)", "zone": "us-east-1a", "ip": "10.0.3.14"},
+    {"name": "auth-idp-gateway", "description": "Keycloak Enterprise Federated IAM Node", "zone": "us-east-1b", "ip": "10.0.4.50"},
+]
 
 
 def create_honeynet_app(mutation_engine: Optional[MutationEngine] = None,
                         session_logger: Optional[SessionLogger] = None) -> Flask:
     """Factory function for creating the Honeynet Flask application."""
-    app = Flask(__name__)
+    app = Flask(__name__, template_folder=str(TEMPLATES_DIR))
     engine = mutation_engine or MutationEngine(initial_seed=1000)
     logger = session_logger or SessionLogger()
 
     # In-memory guestbook comments for XSS tracking
     comments_store: List[Dict[str, str]] = [
-        {"author": "System Admin", "comment": "Welcome to the portal. Please report issues."}
+        {"author": "System Admin", "comment": "Welcome to the Nexus Core portal. Please report platform issues to secops."}
     ]
 
     def _get_session_id() -> str:
         # Trace session from header, cookie, or default
         sid = request.headers.get("X-Session-ID") or request.cookies.get("session_id")
         if not sid:
-            sid = f"sess-{abs(hash(request.remote_addr + str(time.time() // 3600))):x}"
+            sid = f"sess-{abs(hash((request.remote_addr or '127.0.0.1') + str(time.time() // 3600))):x}"
         return sid
 
-    def _render_with_headers(title: str, content: str, status_code: int = 200, evidence: Optional[List[str]] = None):
+    def _apply_headers_and_log(resp_html: str, status_code: int = 200, evidence: Optional[List[str]] = None):
         state = engine.state
-        html = render_template_string(
-            HTML_PAGE_TEMPLATE,
-            title=title,
-            content=content,
-            generation=state.generation,
-            seed=state.seed,
-            routes=state.routes,
-        )
-        resp = make_response(html, status_code)
+        resp = make_response(resp_html, status_code)
         for k, v in state.headers.items():
             resp.headers[k] = v
         resp.set_cookie("session_id", _get_session_id())
@@ -109,14 +75,45 @@ def create_honeynet_app(mutation_engine: Optional[MutationEngine] = None,
         )
         return resp
 
+    def _render_404(requested_path: str):
+        state = engine.state
+        html = render_template(
+            "404.html",
+            routes=state.routes,
+            seed=state.seed,
+            requested_path=requested_path,
+            server_banner=state.headers.get("Server", "NexusCore-Gateway/4.8"),
+            active_page=None,
+        )
+        return _apply_headers_and_log(html, 404, evidence=["MUTATED_ROUTE_MISS_404"])
+
+    @app.before_request
+    def check_route_gating():
+        """Moving Target Defense enforcement: if a path is an old/inactive variant, reject with 404."""
+        path = request.path
+        if path.startswith("/control/"):
+            return None
+        if path in ["/", "/home"]:
+            return None
+
+        # Check if the requested path is the current active route for any subsystem
+        state = engine.state
+        if path not in state.routes.values():
+            # Inactive or mutated away
+            return _render_404(path)
+        return None
+
     @app.route("/", methods=["GET"])
     @app.route("/home", methods=["GET"])
     def home():
-        content = """
-        <p>Welcome to the <strong>SENTINEL Internal Portal</strong>. Authorized personnel only.</p>
-        <p>All activities on this gateway are monitored and audited for compliance.</p>
-        """
-        return _render_with_headers("System Overview", content)
+        state = engine.state
+        html = render_template(
+            "index.html",
+            routes=state.routes,
+            seed=state.seed,
+            active_page="home",
+        )
+        return _apply_headers_and_log(html, 200)
 
     @app.route("/login", methods=["GET", "POST"])
     @app.route("/auth/login", methods=["GET", "POST"])
@@ -128,6 +125,10 @@ def create_honeynet_app(mutation_engine: Optional[MutationEngine] = None,
         p_user = state.active_param("login_user")
         p_pass = state.active_param("login_pass")
         evidence = []
+        sqli_bypass = False
+        login_success = False
+        error_msg = ""
+        user_val = ""
 
         if request.method == "POST":
             user_val = request.form.get(p_user, "")
@@ -139,44 +140,60 @@ def create_honeynet_app(mutation_engine: Optional[MutationEngine] = None,
 
             if is_sqli:
                 evidence.append("SQLI_AUTH_BYPASS_ATTEMPT")
-                # Return simulated SQL bypass success
-                content = f"""
-                <div class="result-box">
-                    <h3 style="color:#4ade80;">Authentication Bypass Successful (Privileged Session)</h3>
-                    <p>Welcome, <code>admin</code> [Role: Superuser]</p>
-                    <p>Simulated Hash: <code>$6$salt$a938fe01928bcde99014</code></p>
-                </div>
-                """
-                return _render_with_headers("Portal Login", content, 200, evidence)
+                sqli_bypass = True
+                html = render_template(
+                    "login.html",
+                    routes=state.routes,
+                    seed=state.seed,
+                    active_route=request.path,
+                    active_page="login",
+                    p_user=p_user,
+                    p_pass=p_pass,
+                    sqli_bypass=True,
+                    user_val=user_val,
+                )
+                return _apply_headers_and_log(html, 200, evidence)
 
             # Check simulated creds
             if user_val in state.fake_creds and state.fake_creds[user_val] == pass_val:
-                content = f"""
-                <div class="result-box">
-                    <h3 style="color:#4ade80;">Login Successful</h3>
-                    <p>Welcome, <code>{user_val}</code></p>
-                </div>
-                """
-                return _render_with_headers("Portal Login", content, 200, evidence)
+                login_success = True
+                html = render_template(
+                    "login.html",
+                    routes=state.routes,
+                    seed=state.seed,
+                    active_route=request.path,
+                    active_page="login",
+                    p_user=p_user,
+                    p_pass=p_pass,
+                    login_success=True,
+                    user_val=user_val,
+                )
+                return _apply_headers_and_log(html, 200, evidence)
             else:
-                content = f"""
-                <div class="error-box">Invalid credentials for account: {user_val}</div>
-                <form method="POST">
-                    <label>{p_user}:</label><input type="text" name="{p_user}" required>
-                    <label>{p_pass}:</label><input type="password" name="{p_pass}" required>
-                    <button type="submit">Sign In</button>
-                </form>
-                """
-                return _render_with_headers("Portal Login", content, 401, evidence)
+                error_msg = f"Invalid credentials for account: {user_val}"
+                html = render_template(
+                    "login.html",
+                    routes=state.routes,
+                    seed=state.seed,
+                    active_route=request.path,
+                    active_page="login",
+                    p_user=p_user,
+                    p_pass=p_pass,
+                    error_msg=error_msg,
+                    user_val=user_val,
+                )
+                return _apply_headers_and_log(html, 401, evidence)
 
-        form = f"""
-        <form method="POST">
-            <label>{p_user}:</label><input type="text" name="{p_user}" placeholder="Username" required>
-            <label>{p_pass}:</label><input type="password" name="{p_pass}" placeholder="Password" required>
-            <button type="submit">Sign In</button>
-        </form>
-        """
-        return _render_with_headers("Portal Login", form)
+        html = render_template(
+            "login.html",
+            routes=state.routes,
+            seed=state.seed,
+            active_route=request.path,
+            active_page="login",
+            p_user=p_user,
+            p_pass=p_pass,
+        )
+        return _apply_headers_and_log(html, 200)
 
     @app.route("/search", methods=["GET"])
     @app.route("/catalog/query", methods=["GET"])
@@ -188,42 +205,39 @@ def create_honeynet_app(mutation_engine: Optional[MutationEngine] = None,
         p_query = state.active_param("search_query")
         query_val = request.args.get(p_query, "")
         evidence = []
+        sqli_union = False
+        sqli_error = False
+        results = []
 
-        results_html = ""
         if query_val:
             # Check simulated SQLi
             if re.search(r"union\s+select", query_val, re.IGNORECASE):
                 evidence.append("SQLI_UNION_EXTRACTION")
-                results_html = """
-                <div class="result-box">
-                    <h4>SQL Result Table:</h4>
-                    <pre>
-| id | username   | password_hash                    | role       |
-|----+------------+----------------------------------+------------|
-| 1  | admin      | 5e884898da28047151d0e56f8dc62927 | admin      |
-| 2  | backup_svc | 8c6976e5b5410415bde908bd4dee15df | operator   |
-                    </pre>
-                </div>
-                """
+                sqli_union = True
             elif "'" in query_val or "--" in query_val:
                 evidence.append("SQLI_SYNTAX_ERROR_PROBE")
-                results_html = """
-                <div class="error-box">
-                    <strong>Database Error:</strong> You have an error in your SQL syntax near '""" + query_val + """' at line 1.
-                </div>
-                """
+                sqli_error = True
             else:
-                results_html = f"<div class='result-box'><p>No records matching keyword: <code>{query_val}</code></p></div>"
+                # Normal benign search
+                q_lower = query_val.lower()
+                results = [
+                    a for a in MOCK_CATALOG_ASSETS
+                    if q_lower in a["name"].lower() or q_lower in a["description"].lower()
+                ]
 
-        form = f"""
-        <form method="GET">
-            <label>Search Document Catalog ({p_query}):</label>
-            <input type="text" name="{p_query}" value="{query_val}" placeholder="Enter query...">
-            <button type="submit">Search</button>
-        </form>
-        {results_html}
-        """
-        return _render_with_headers("Document Search", form, 200, evidence)
+        html = render_template(
+            "search.html",
+            routes=state.routes,
+            seed=state.seed,
+            active_route=request.path,
+            active_page="search",
+            p_query=p_query,
+            query_val=query_val,
+            sqli_union=sqli_union,
+            sqli_error=sqli_error,
+            results=results,
+        )
+        return _apply_headers_and_log(html, 200, evidence)
 
     @app.route("/comments", methods=["GET", "POST"])
     @app.route("/feedback", methods=["GET", "POST"])
@@ -246,20 +260,17 @@ def create_honeynet_app(mutation_engine: Optional[MutationEngine] = None,
 
             comments_store.append({"author": author, "comment": text})
 
-        comments_list = ""
-        for c in comments_store[-5:]:
-            comments_list += f"<div class='result-box'><strong>{c['author']}</strong>: <p>{c['comment']}</p></div>"
-
-        form = f"""
-        <form method="POST">
-            <label>Name ({p_author}):</label><input type="text" name="{p_author}">
-            <label>Message ({p_text}):</label><textarea name="{p_text}" rows="3"></textarea>
-            <button type="submit">Post Comment</button>
-        </form>
-        <h3>Recent Comments</h3>
-        {comments_list}
-        """
-        return _render_with_headers("Feedback & Guestbook", form, 200, evidence)
+        html = render_template(
+            "comments.html",
+            routes=state.routes,
+            seed=state.seed,
+            active_route=request.path,
+            active_page="comments",
+            p_author=p_author,
+            p_text=p_text,
+            comments=comments_store[-6:],
+        )
+        return _apply_headers_and_log(html, 200, evidence)
 
     @app.route("/viewer", methods=["GET"])
     @app.route("/docs/read", methods=["GET"])
@@ -271,50 +282,55 @@ def create_honeynet_app(mutation_engine: Optional[MutationEngine] = None,
         p_file = state.active_param("viewer_file")
         target_file = request.args.get(p_file, "")
         evidence = []
-        viewer_output = ""
+        is_rfi = False
+        is_lfi = False
+        clean_target = ""
+        file_content = ""
 
         if target_file:
             # Simulated RFI Check
             if re.match(r"^https?://", target_file, re.IGNORECASE):
                 evidence.append("RFI_REMOTE_INCLUDE_ATTEMPT")
-                viewer_output = f"""
-                <div class="result-box">
-                    <h4>Simulated Remote Script Execution:</h4>
-                    <pre>[SANDBOX] Simulating download from {target_file}\nPayload isolated in memory. Execution terminated safely.</pre>
-                </div>
-                """
+                is_rfi = True
             # Simulated LFI / Path Traversal Check
             elif ".." in target_file or target_file.startswith("/"):
                 evidence.append("PATH_TRAVERSAL_LFI_ATTEMPT")
+                is_lfi = True
                 clean_target = "/" + target_file.lstrip("./\\").replace("\\", "/")
                 # Normalize common target paths
                 if "passwd" in clean_target:
-                    content = state.virtual_files.get("/etc/passwd", "Not found")
+                    file_content = state.virtual_files.get("/etc/passwd", "root:x:0:0:root:/root:/bin/bash\n")
                 elif "shadow" in clean_target:
-                    content = state.virtual_files.get("/etc/shadow", "Permission denied")
+                    file_content = state.virtual_files.get("/etc/shadow", "Permission denied\n")
                 elif "config" in clean_target:
-                    content = state.virtual_files.get("/app/config.py", "Not found")
+                    file_content = state.virtual_files.get("/app/config.py", "# Config not found\n")
+                elif "version" in clean_target:
+                    file_content = state.virtual_files.get("/proc/version", "Linux version 6.5.0\n")
+                elif "log" in clean_target:
+                    file_content = state.virtual_files.get("/var/log/app.log", "[INFO] Application Gateway Running\n")
                 else:
-                    content = f"# Simulated Virtual Filesystem\nFile {clean_target} not found in virtual mount."
-
-                viewer_output = f"""
-                <div class="result-box">
-                    <h4>File Contents: <code>{clean_target}</code></h4>
-                    <pre>{content}</pre>
-                </div>
-                """
+                    file_content = f"# Simulated Virtual Filesystem\nFile {clean_target} not found in virtual mount."
             else:
-                viewer_output = f"<div class='result-box'><p>File <code>{target_file}</code> is empty or not found.</p></div>"
+                # Normal local file fetch
+                clean_target = "/" + target_file.lstrip("./\\").replace("\\", "/")
+                if clean_target in state.virtual_files:
+                    is_lfi = True
+                    file_content = state.virtual_files[clean_target]
 
-        form = f"""
-        <form method="GET">
-            <label>View Document / Log Path ({p_file}):</label>
-            <input type="text" name="{p_file}" value="{target_file}" placeholder="e.g. /var/log/app.log">
-            <button type="submit">Load File</button>
-        </form>
-        {viewer_output}
-        """
-        return _render_with_headers("Document Viewer", form, 200, evidence)
+        html = render_template(
+            "viewer.html",
+            routes=state.routes,
+            seed=state.seed,
+            active_route=request.path,
+            active_page="viewer",
+            p_file=p_file,
+            target_file=target_file,
+            is_rfi=is_rfi,
+            is_lfi=is_lfi,
+            clean_target=clean_target,
+            file_content=file_content,
+        )
+        return _apply_headers_and_log(html, 200, evidence)
 
     @app.route("/admin", methods=["GET", "POST"])
     @app.route("/portal/admin", methods=["GET", "POST"])
@@ -326,27 +342,30 @@ def create_honeynet_app(mutation_engine: Optional[MutationEngine] = None,
         p_act = state.active_param("admin_action")
         evidence = []
         action_msg = ""
+        is_csrf = False
 
         if request.method == "POST":
             act = request.form.get(p_act, "")
             # Check CSRF header or Referer
             referer = request.headers.get("Referer", "")
-            if referer and "attacker" in referer.lower():
+            if referer and ("attacker" in referer.lower() or "evil" in referer.lower()):
                 evidence.append("CSRF_STATE_CHANGE_ATTEMPT")
-                action_msg = f"<div class='result-box'><p style='color:#f87171;'>[CSRF LOGGED] Action '{act}' received from untrusted referer: {referer}</p></div>"
+                is_csrf = True
+                action_msg = f"[CSRF LOGGED] Action '{act}' received from untrusted referer: {referer}"
             else:
-                action_msg = f"<div class='result-box'><p style='color:#4ade80;'>Executed administrative action: {act}</p></div>"
+                action_msg = f"Executed administrative action: {act}"
 
-        form = f"""
-        <p>Administrative Control Console. Authorized tokens required.</p>
-        <form method="POST">
-            <label>Command ({p_act}):</label>
-            <input type="text" name="{p_act}" placeholder="flush_cache / sync_backup">
-            <button type="submit">Execute Action</button>
-        </form>
-        {action_msg}
-        """
-        return _render_with_headers("Administration Panel", form, 200, evidence)
+        html = render_template(
+            "admin.html",
+            routes=state.routes,
+            seed=state.seed,
+            active_route=request.path,
+            active_page="admin",
+            p_act=p_act,
+            action_msg=action_msg,
+            is_csrf=is_csrf,
+        )
+        return _apply_headers_and_log(html, 200, evidence)
 
     # Control Channel Ingestion Endpoint for Mutations
     @app.route("/control/mutate", methods=["POST"])

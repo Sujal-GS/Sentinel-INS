@@ -1,0 +1,45 @@
+{
+  "n_runs": 30,
+  "detection_ms": {
+    "mean": 1043.87,
+    "std": 2.787,
+    "ci95": 0.997,
+    "min": 1039.271,
+    "max": 1049.906
+  },
+  "hybrid_pqc_ms": {
+    "mean": 0.346,
+    "std": 0.03,
+    "ci95": 0.011,
+    "min": 0.315,
+    "max": 0.446
+  },
+  "firewall_live_ms": {
+    "mean": 2.938,
+    "std": 0.412,
+    "ci95": 0.147,
+    "min": 2.316,
+    "max": 4.122
+  },
+  "mutation_ms": {
+    "mean": 0.03,
+    "std": 0.003,
+    "ci95": 0.001,
+    "min": 0.024,
+    "max": 0.038
+  },
+  "total_turnaround_ms": {
+    "mean": 1047.184,
+    "std": 2.859,
+    "ci95": 1.023,
+    "min": 1042.544,
+    "max": 1053.099
+  },
+  "loopback_tcp_rtt_ms": {
+    "mean": 0.056,
+    "std": 0.032,
+    "ci95": 0.006,
+    "min": 0.037,
+    "max": 0.292
+  }
+}

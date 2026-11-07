@@ -1,0 +1,236 @@
+{
+  "synthetic_benchmark": {
+    "environment": "Native Snort 2.9.20 GRE x86_64 in WSL Ubuntu",
+    "seeds": [
+      42,
+      1337,
+      2026
+    ],
+    "snort_alone": {
+      "precision_mean": 0.855781799899447,
+      "precision_std": 0.04217551369692415,
+      "recall_mean": 0.9,
+      "recall_std": 0.016329931618554536,
+      "f1_mean": 0.8771130894602065,
+      "f1_std": 0.029948856580372024,
+      "fpr_mean": 0.15333333333333332,
+      "fpr_std": 0.04988876515698588
+    },
+    "ml_filter": {
+      "precision_mean": 0.9885057471264368,
+      "precision_std": 0.016255328303139003,
+      "recall_mean": 0.5066666666666667,
+      "recall_std": 0.061824123303304716,
+      "f1_mean": 0.6672362521890066,
+      "f1_std": 0.05360772773576471,
+      "fpr_mean": 0.006666666666666667,
+      "fpr_std": 0.009428090415820633,
+      "reduction_mean": 51.39105992047168,
+      "reduction_std": 5.2657943229312645
+    },
+    "snort_or_ml": {
+      "precision_mean": 0.855781799899447,
+      "precision_std": 0.04217551369692415,
+      "recall_mean": 0.9,
+      "recall_std": 0.016329931618554536,
+      "f1_mean": 0.8771130894602065,
+      "f1_std": 0.029948856580372024,
+      "fpr_mean": 0.15333333333333332,
+      "fpr_std": 0.04988876515698588
+    },
+    "ml_ranker": {
+      "recall": 1.0,
+      "p10_mean": 1.0,
+      "p10_std": 0.0,
+      "p20_mean": 0.9833333333333334,
+      "p20_std": 0.023570226039551608,
+      "p30_mean": 0.9888888888888889,
+      "p30_std": 0.01571348402636772,
+      "p50_mean": 0.8466666666666667,
+      "p50_std": 0.04988876515698588
+    },
+    "per_seed_runs": [
+      {
+        "total_requests": 229,
+        "total_sessions": 100,
+        "raw_snort_alerts": 85,
+        "snort_alone": {
+          "precision": 0.8653846153846154,
+          "recall": 0.9,
+          "f1_score": 0.8823529411764707,
+          "fpr": 0.14,
+          "tp": 45,
+          "fp": 7,
+          "tn": 43,
+          "fn": 5
+        },
+        "ml_filter": {
+          "precision": 1.0,
+          "recall": 0.54,
+          "f1_score": 0.7012987012987013,
+          "fpr": 0.0,
+          "tp": 27,
+          "fp": 0,
+          "tn": 50,
+          "fn": 23,
+          "alert_reduction_pct": 48.07692307692308,
+          "raw_alert_sessions": 52,
+          "retained_sessions": 27
+        },
+        "snort_or_ml": {
+          "precision": 0.8653846153846154,
+          "recall": 0.9,
+          "f1_score": 0.8823529411764707,
+          "fpr": 0.14,
+          "tp": 45,
+          "fp": 7,
+          "tn": 43,
+          "fn": 5
+        },
+        "ml_ranker": {
+          "recall": 1.0,
+          "precision_at_10": 1.0,
+          "precision_at_20": 1.0,
+          "precision_at_30": 1.0,
+          "precision_at_50": 0.86
+        },
+        "seed": 42
+      },
+      {
+        "total_requests": 248,
+        "total_sessions": 100,
+        "raw_snort_alerts": 97,
+        "snort_alone": {
+          "precision": 0.8,
+          "recall": 0.88,
+          "f1_score": 0.8380952380952381,
+          "fpr": 0.22,
+          "tp": 44,
+          "fp": 11,
+          "tn": 39,
+          "fn": 6
+        },
+        "ml_filter": {
+          "precision": 0.9655172413793104,
+          "recall": 0.56,
+          "f1_score": 0.7088607594936709,
+          "fpr": 0.02,
+          "tp": 28,
+          "fp": 1,
+          "tn": 49,
+          "fn": 22,
+          "alert_reduction_pct": 47.27272727272727,
+          "raw_alert_sessions": 55,
+          "retained_sessions": 29
+        },
+        "snort_or_ml": {
+          "precision": 0.8,
+          "recall": 0.88,
+          "f1_score": 0.8380952380952381,
+          "fpr": 0.22,
+          "tp": 44,
+          "fp": 11,
+          "tn": 39,
+          "fn": 6
+        },
+        "ml_ranker": {
+          "recall": 1.0,
+          "precision_at_10": 1.0,
+          "precision_at_20": 0.95,
+          "precision_at_30": 0.9666666666666667,
+          "precision_at_50": 0.78
+        },
+        "seed": 1337
+      },
+      {
+        "total_requests": 230,
+        "total_sessions": 100,
+        "raw_snort_alerts": 79,
+        "snort_alone": {
+          "precision": 0.9019607843137255,
+          "recall": 0.92,
+          "f1_score": 0.9108910891089109,
+          "fpr": 0.1,
+          "tp": 46,
+          "fp": 5,
+          "tn": 45,
+          "fn": 4
+        },
+        "ml_filter": {
+          "precision": 1.0,
+          "recall": 0.42,
+          "f1_score": 0.5915492957746479,
+          "fpr": 0.0,
+          "tp": 21,
+          "fp": 0,
+          "tn": 50,
+          "fn": 29,
+          "alert_reduction_pct": 58.82352941176471,
+          "raw_alert_sessions": 51,
+          "retained_sessions": 21
+        },
+        "snort_or_ml": {
+          "precision": 0.9019607843137255,
+          "recall": 0.92,
+          "f1_score": 0.9108910891089109,
+          "fpr": 0.1,
+          "tp": 46,
+          "fp": 5,
+          "tn": 45,
+          "fn": 4
+        },
+        "ml_ranker": {
+          "recall": 1.0,
+          "precision_at_10": 1.0,
+          "precision_at_20": 1.0,
+          "precision_at_30": 1.0,
+          "precision_at_50": 0.9
+        },
+        "seed": 2026
+      }
+    ]
+  },
+  "hand_curated_payload_set_benchmark": {
+    "source": "Hand-curated, author-written payload set inspired by OWASP Top 10, CSIC 2010, Exploit-DB (60 hostile, 60 benign)",
+    "snort_alone": {
+      "precision": 0.9607843137254902,
+      "recall": 0.8166666666666667,
+      "f1_score": 0.882882882882883,
+      "fpr": 0.03333333333333333,
+      "tp": 49,
+      "fp": 2,
+      "tn": 58,
+      "fn": 11
+    },
+    "ml_filter": {
+      "precision": 1.0,
+      "recall": 0.26666666666666666,
+      "f1_score": 0.4210526315789474,
+      "fpr": 0.0,
+      "tp": 16,
+      "fp": 0,
+      "tn": 60,
+      "fn": 44,
+      "alert_reduction_pct": 68.62745098039215,
+      "raw_alert_sessions": 51,
+      "retained_sessions": 16
+    },
+    "snort_or_ml": {
+      "precision": 0.9607843137254902,
+      "recall": 0.8166666666666667,
+      "f1_score": 0.882882882882883,
+      "fpr": 0.03333333333333333,
+      "tp": 49,
+      "fp": 2,
+      "tn": 58,
+      "fn": 11
+    },
+    "ml_ranker": {
+      "recall": 1.0,
+      "precision_at_10": 1.0,
+      "precision_at_20": 1.0,
+      "precision_at_30": 1.0,
+      "precision_at_50": 0.96
+    }
+  }
+}

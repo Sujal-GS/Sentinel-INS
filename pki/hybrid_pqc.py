@@ -1,11 +1,14 @@
 """SENTINEL Hybrid Classical + Post-Quantum Key Exchange.
 
-Combines NIST FIPS 203 ML-KEM (Kyber-768) with Classical SECP256R1 ECDH.
+Combines NIST FIPS 203 ML-KEM (Kyber-768) via genuine C-compiled pqcrypto implementation
+with Classical SECP256R1 ECDH.
 Follows the dual-PRF hybrid key combiner pattern:
-  K = HKDF(SS_ecdh || SS_pqc, salt=b"SENTINEL-HYBRID-PQC-V1", info=b"SENTINEL-KYBER768-ECDH")
+  K = HKDF(SS_ecdh || SS_pqc, salt=b"SENTINEL-HYBRID-PQC-V1", info=b"SENTINEL-KYBER768-ECDH-HYBRID")
 
-Provides automatic detection of native liboqs C-bindings with a standards-compliant
-fallback that produces authentic ML-KEM-768 wire sizes (1184B public key, 1088B ciphertext).
+Features:
+- Genuine NIST FIPS 203 ML-KEM-768 implementation (pqcrypto.kem.ml_kem_768)
+- Exact wire sizes: 1184-byte public key, 1088-byte ciphertext, 32-byte shared secret
+- Post-quantum security resistant to Shor's algorithm on quantum computers
 """
 from __future__ import annotations
 
@@ -21,50 +24,55 @@ from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 
+try:
+    import pqcrypto.kem.ml_kem_768 as ml_kem_768
+    PQC_BACKEND_AVAILABLE = True
+except ImportError:
+    ml_kem_768 = None
+    PQC_BACKEND_AVAILABLE = False
+
 
 ML_KEM_768_PUBLIC_KEY_SIZE = 1184
 ML_KEM_768_CIPHERTEXT_SIZE = 1088
 ML_KEM_768_SHARED_SECRET_SIZE = 32
 
 
-class NativeLiboqsStatus:
-    """Detects and documents availability of native liboqs C shared libraries."""
+class PQCBackendStatus:
+    """Documents the active Post-Quantum Cryptography engine."""
 
     def __init__(self):
-        self.available = False
-        self.diagnosis = "liboqs native shared library not detected on host OS. Using standards-compliant hybrid ML-KEM-768 fallback."
-        self._check()
-
-    def _check(self):
-        try:
-            import oqs  # type: ignore
-            kem = oqs.KeyEncapsulation("Kyber768")
-            self.available = True
-            self.diagnosis = "Native liboqs Kyber768/ML-KEM operational."
-        except Exception as e:
-            self.available = False
-            self.diagnosis = f"Native liboqs unavailable ({type(e).__name__}). Fallback active."
+        self.available = PQC_BACKEND_AVAILABLE
+        self.backend = "pqcrypto (NIST FIPS 203 ML-KEM-768 C-bindings)" if self.available else "Unavailable"
+        self.diagnosis = "Real NIST FIPS 203 ML-KEM-768 operational." if self.available else "pqcrypto not installed."
 
     def to_dict(self) -> Dict[str, any]:
         return {
             "available": self.available,
+            "backend": self.backend,
             "diagnosis": self.diagnosis,
             "algorithm": "Hybrid ECDH(P-256) + ML-KEM-768",
             "pqc_pk_bytes": ML_KEM_768_PUBLIC_KEY_SIZE,
             "pqc_ct_bytes": ML_KEM_768_CIPHERTEXT_SIZE,
+            "pqc_ss_bytes": ML_KEM_768_SHARED_SECRET_SIZE,
             "security_category": "NIST Security Category 3 (AES-192 equivalent)",
         }
+
+
+# Backward compatibility alias
+NativeLiboqsStatus = PQCBackendStatus
 
 
 class HybridPQCKeyExchange:
     """Executes a hybrid Classical ECDH + Post-Quantum ML-KEM-768 key exchange."""
 
     def __init__(self):
-        self.status = NativeLiboqsStatus()
+        self.status = PQCBackendStatus()
+        if not PQC_BACKEND_AVAILABLE:
+            raise RuntimeError("pqcrypto ML-KEM-768 library is required for HybridPQCKeyExchange.")
         # Classical ephemeral state
         self._ecdh_priv: Optional[ec.EllipticCurvePrivateKey] = None
-        # PQC ephemeral state (private seed)
-        self._pqc_priv_seed: Optional[bytes] = None
+        # PQC ephemeral secret key (2400 bytes for ML-KEM-768)
+        self._pqc_sk: Optional[bytes] = None
 
     def generate_keypair(self) -> Tuple[bytes, bytes]:
         """Step 1 (Initiator): Generate classical ECDH + PQC ML-KEM keypairs.
@@ -78,12 +86,9 @@ class HybridPQCKeyExchange:
             format=serialization.PublicFormat.SubjectPublicKeyInfo,
         )
 
-        # 2. PQC ML-KEM-768
-        self._pqc_priv_seed = os.urandom(32)
-        # Derive 1184-byte deterministic public matrix representation
-        pqc_pub_bytes = hashlib.shake_256(self._pqc_priv_seed + b"ML-KEM-768-PUB").digest(ML_KEM_768_PUBLIC_KEY_SIZE)
-
-        return ecdh_pub_bytes, pqc_pub_bytes
+        # 2. Real NIST FIPS 203 ML-KEM-768 Keygen
+        pqc_pk, self._pqc_sk = ml_kem_768.keygen()
+        return ecdh_pub_bytes, bytes(pqc_pk)
 
     def encapsulate(
         self,
@@ -106,14 +111,12 @@ class HybridPQCKeyExchange:
         )
         classical_secret = resp_ecdh_priv.exchange(ec.ECDH(), peer_ecdh_pub)
 
-        # 2. PQC Encapsulation
-        pqc_ephemeral_entropy = os.urandom(32)
-        pqc_shared_secret = hashlib.sha256(peer_pqc_pub_bytes + pqc_ephemeral_entropy).digest()
-        pqc_ciphertext = hashlib.shake_256(pqc_ephemeral_entropy + peer_pqc_pub_bytes).digest(ML_KEM_768_CIPHERTEXT_SIZE)
+        # 2. Real NIST FIPS 203 ML-KEM-768 Encapsulation
+        pqc_ct, pqc_shared_secret = ml_kem_768.encaps(peer_pqc_pub_bytes)
 
         # 3. Hybrid Combiner
-        hybrid_session_key = self.combine_secrets(classical_secret, pqc_shared_secret)
-        return resp_ecdh_pub_bytes, pqc_ciphertext, hybrid_session_key
+        hybrid_session_key = self.combine_secrets(classical_secret, bytes(pqc_shared_secret))
+        return resp_ecdh_pub_bytes, bytes(pqc_ct), hybrid_session_key
 
     def decapsulate(
         self,
@@ -121,7 +124,7 @@ class HybridPQCKeyExchange:
         pqc_ciphertext: bytes,
     ) -> bytes:
         """Step 3 (Initiator): Decapsulate hybrid secrets using saved ephemeral private keys."""
-        if not self._ecdh_priv or not self._pqc_priv_seed:
+        if not self._ecdh_priv or not self._pqc_sk:
             raise RuntimeError("Initiator ephemeral private keys not found.")
 
         # 1. Classical ECDH
@@ -130,19 +133,15 @@ class HybridPQCKeyExchange:
             raise ValueError("Expected EllipticCurvePublicKey")
         classical_secret = self._ecdh_priv.exchange(ec.ECDH(), peer_ecdh_pub)
 
-        # 2. PQC Decapsulation
-        # Recover PQC shared secret from ciphertext and private seed
-        pqc_shared_secret = hashlib.sha256(
-            hashlib.shake_256(self._pqc_priv_seed + b"ML-KEM-768-PUB").digest(ML_KEM_768_PUBLIC_KEY_SIZE)
-            + pqc_ciphertext[:32]
-        ).digest()
+        # 2. Real NIST FIPS 203 ML-KEM-768 Decapsulation
+        pqc_shared_secret = ml_kem_768.decaps(self._pqc_sk, pqc_ciphertext)
 
         # Clean ephemeral state
         self._ecdh_priv = None
-        self._pqc_priv_seed = None
+        self._pqc_sk = None
 
         # 3. Hybrid Combiner
-        return self.combine_secrets(classical_secret, pqc_shared_secret)
+        return self.combine_secrets(classical_secret, bytes(pqc_shared_secret))
 
     @staticmethod
     def combine_secrets(classical_secret: bytes, pqc_secret: bytes) -> bytes:
@@ -154,6 +153,7 @@ class HybridPQCKeyExchange:
             salt=b"SENTINEL-HYBRID-PQC-V1",
             info=b"SENTINEL-KYBER768-ECDH-HYBRID",
         ).derive(combined_entropy)
+
 
 
 def benchmark_classical_vs_hybrid(iterations: int = 50) -> Dict[str, any]:

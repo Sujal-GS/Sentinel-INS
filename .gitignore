@@ -1,0 +1,27 @@
+# Research papers (excluded per repository distribution policy)
+paper/
+
+# Python bytecode & runtime caches
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Logs & temp captures
+*.log
+honeynet/logs/*.jsonl
+ids/storage/*.pcap
+bench/results/*.log
+
+# Knowledge Graph / Local agent planning artifacts
+graphify-out/
+.planning/
+
+# Environment & IDE
+.env
+*.local
+.vscode/
+.idea/

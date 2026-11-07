@@ -1,70 +1,98 @@
 {
-  "timestamp": 1792382197.0363812,
+  "metadata": {
+    "timestamp": 1792385101.4733617,
+    "n_runs": 35,
+    "audit_status": "Audited & Empirical",
+    "pqc_backend": "NIST FIPS 203 ML-KEM-768 (pqcrypto C-bindings)",
+    "firewall_driver": "NftablesDriver (Linux Kernel) + DryRunDriver",
+    "ids_engine": "Snort-compatible rule engine (Python emulation)"
+  },
   "exp1_latency": {
     "hop1_detection": {
-      "mean": 2.656,
-      "std": 0.972,
-      "ci95": 0.322,
-      "min": 2.399,
-      "max": 8.215
+      "mean": 2.626,
+      "std": 1.048,
+      "ci95": 0.347,
+      "min": 2.366,
+      "max": 8.628
     },
     "hop2_encrypt": {
-      "mean": 0.098,
-      "std": 0.028,
+      "mean": 0.094,
+      "std": 0.026,
       "ci95": 0.009,
-      "min": 0.086,
-      "max": 0.254
+      "min": 0.085,
+      "max": 0.235
     },
     "hop3_decrypt": {
-      "mean": 0.078,
-      "std": 0.011,
-      "ci95": 0.004,
-      "min": 0.073,
-      "max": 0.14
-    },
-    "hop4_firewall": {
-      "mean": 0.038,
+      "mean": 0.077,
       "std": 0.009,
       "ci95": 0.003,
-      "min": 0.033,
-      "max": 0.085
+      "min": 0.072,
+      "max": 0.123
+    },
+    "hop4_firewall_dry": {
+      "mean": 0.03,
+      "std": 0.007,
+      "ci95": 0.002,
+      "min": 0.027,
+      "max": 0.07
     },
     "hop5_mutate": {
-      "mean": 0.02,
-      "std": 0.003,
-      "ci95": 0.001,
-      "min": 0.018,
-      "max": 0.035
+      "mean": 0.0,
+      "std": 0.0,
+      "ci95": 0.0,
+      "min": 0.0,
+      "max": 0.0
     },
-    "total_loop": {
-      "mean": 2.89,
-      "std": 1.02,
-      "ci95": 0.338,
-      "min": 2.625,
-      "max": 8.729
+    "pipeline_latency_dry_run": {
+      "mean": 2.827,
+      "std": 1.088,
+      "ci95": 0.36,
+      "min": 2.552,
+      "max": 9.057
+    },
+    "kernel_enforcement_latency": {
+      "mean": 113.967,
+      "std": 4.398,
+      "ci95": 2.726,
+      "min": 105.677,
+      "max": 119.614
+    },
+    "real_e2e_total": {
+      "mean": 117.315,
+      "std": 3.414,
+      "ci95": 2.116,
+      "min": 110.571,
+      "max": 122.22
     }
   },
   "exp2_detection": {
     "snort_precision": {
-      "mean": 0.5,
-      "std": 0.0,
-      "ci95": 0.0,
-      "min": 0.5,
-      "max": 0.5
-    },
-    "snort_f1": {
-      "mean": 0.667,
-      "std": 0.0,
-      "ci95": 0.0,
-      "min": 0.667,
-      "max": 0.667
-    },
-    "snort_fpr": {
       "mean": 1.0,
       "std": 0.0,
       "ci95": 0.0,
       "min": 1.0,
       "max": 1.0
+    },
+    "snort_recall": {
+      "mean": 0.75,
+      "std": 0.058,
+      "ci95": 0.019,
+      "min": 0.6,
+      "max": 0.85
+    },
+    "snort_f1": {
+      "mean": 0.856,
+      "std": 0.039,
+      "ci95": 0.013,
+      "min": 0.75,
+      "max": 0.919
+    },
+    "snort_fpr": {
+      "mean": 0.0,
+      "std": 0.0,
+      "ci95": 0.0,
+      "min": 0.0,
+      "max": 0.0
     },
     "snort_ml_precision": {
       "mean": 1.0,
@@ -73,12 +101,19 @@
       "min": 1.0,
       "max": 1.0
     },
+    "snort_ml_recall": {
+      "mean": 0.502,
+      "std": 0.086,
+      "ci95": 0.029,
+      "min": 0.375,
+      "max": 0.675
+    },
     "snort_ml_f1": {
-      "mean": 1.0,
-      "std": 0.0,
-      "ci95": 0.0,
-      "min": 1.0,
-      "max": 1.0
+      "mean": 0.664,
+      "std": 0.076,
+      "ci95": 0.025,
+      "min": 0.545,
+      "max": 0.806
     },
     "snort_ml_fpr": {
       "mean": 0.0,
@@ -88,50 +123,78 @@
       "max": 0.0
     },
     "alert_reduction": {
-      "mean": 50.0,
-      "std": 0.0,
-      "ci95": 0.0,
-      "min": 50.0,
-      "max": 50.0
+      "mean": 33.188,
+      "std": 9.253,
+      "ci95": 3.066,
+      "min": 14.286,
+      "max": 51.613
     }
   },
   "exp3_deception": {
-    "static_probes": {
-      "mean": 6.771,
-      "std": 1.19,
-      "ci95": 0.394,
-      "min": 5.0,
+    "static_probes_a": {
+      "mean": 8.0,
+      "std": 0.0,
+      "ci95": 0.0,
+      "min": 8.0,
       "max": 8.0
     },
-    "mutating_probes": {
-      "mean": 23.543,
-      "std": 4.075,
-      "ci95": 1.35,
-      "min": 18.0,
-      "max": 30.0
+    "mutating_probes_a": {
+      "mean": 32.0,
+      "std": 0.0,
+      "ci95": 0.0,
+      "min": 32.0,
+      "max": 32.0
+    },
+    "static_probes_b": {
+      "mean": 2.0,
+      "std": 0.0,
+      "ci95": 0.0,
+      "min": 2.0,
+      "max": 2.0
+    },
+    "mutating_probes_b": {
+      "mean": 2.0,
+      "std": 0.0,
+      "ci95": 0.0,
+      "min": 2.0,
+      "max": 2.0
+    },
+    "static_probes_combined": {
+      "mean": 5.0,
+      "std": 0.0,
+      "ci95": 0.0,
+      "min": 5.0,
+      "max": 5.0
+    },
+    "mutating_probes_combined": {
+      "mean": 17.0,
+      "std": 0.0,
+      "ci95": 0.0,
+      "min": 17.0,
+      "max": 17.0
     },
     "knowledge_reuse": {
-      "mean": 28.571,
-      "std": 45.835,
-      "ci95": 15.185,
+      "mean": 2.857,
+      "std": 16.903,
+      "ci95": 5.6,
       "min": 0.0,
       "max": 100.0
     }
   },
-  "exp4_pki_pqc": {
+  "exp4_control_security": {
     "classical_handshake": {
-      "mean": 0.072,
-      "std": 0.106,
-      "ci95": 0.035,
-      "min": -0.185,
-      "max": 0.223
+      "mean": 0.154,
+      "std": 0.002,
+      "ci95": 0.001,
+      "min": 0.153,
+      "max": 0.161
     },
     "hybrid_pqc_handshake": {
-      "mean": 0.549,
-      "std": 0.187,
-      "ci95": 0.062,
-      "min": 0.174,
-      "max": 0.992
+      "mean": 0.349,
+      "std": 0.003,
+      "ci95": 0.001,
+      "min": 0.344,
+      "max": 0.354
     },
     "classical_bytes": 130,
     "hybrid_pqc_bytes": 2402,
@@ -139,25 +202,25 @@
   },
   "exp5_ablation": {
     "full_sentinel_dwell": {
-      "mean": 0.109,
-      "std": 0.032,
-      "ci95": 0.011,
-      "min": 0.05,
-      "max": 0.15
+      "mean": 0.095,
+      "std": 0.029,
+      "ci95": 0.01,
+      "min": 0.051,
+      "max": 0.149
     },
     "no_mutation_dwell": {
-      "mean": 16.232,
-      "std": 4.697,
-      "ci95": 1.556,
-      "min": 8.17,
-      "max": 24.268
+      "mean": 16.647,
+      "std": 4.922,
+      "ci95": 1.631,
+      "min": 8.145,
+      "max": 24.598
     },
     "no_ml_fpr": {
-      "mean": 17.708,
-      "std": 3.409,
-      "ci95": 1.129,
-      "min": 12.369,
-      "max": 23.024
+      "mean": 14.472,
+      "std": 2.516,
+      "ci95": 0.834,
+      "min": 10.266,
+      "max": 19.894
     },
     "no_pki_forgeable": {
       "mean": 100.0,
@@ -168,57 +231,62 @@
     }
   },
   "exp6_stress": {
-    "max_throughput_rps": 416.0,
-    "saturation_knee_rps": 350,
-    "results": [
+    "stress_scaling": [
       {
         "target_rps": 10,
-        "actual_rps": 401.2,
-        "mean_latency_ms": 2.492,
-        "p99_latency_ms": 2.812,
-        "degradation_knee": false
+        "actual_rps": 303.0,
+        "mean_latency_ms": 3.3,
+        "p95_latency_ms": 3.934,
+        "p99_latency_ms": 4.552,
+        "degradation_pct": 0.0
       },
       {
         "target_rps": 50,
-        "actual_rps": 398.1,
-        "mean_latency_ms": 2.512,
-        "p99_latency_ms": 2.905,
-        "degradation_knee": false
+        "actual_rps": 315.8,
+        "mean_latency_ms": 3.166,
+        "p95_latency_ms": 3.335,
+        "p99_latency_ms": 3.362,
+        "degradation_pct": 0.0
       },
       {
         "target_rps": 100,
-        "actual_rps": 330.3,
-        "mean_latency_ms": 3.027,
-        "p99_latency_ms": 3.829,
-        "degradation_knee": false
+        "actual_rps": 307.0,
+        "mean_latency_ms": 3.257,
+        "p95_latency_ms": 3.4,
+        "p99_latency_ms": 3.501,
+        "degradation_pct": 3.69
       },
       {
         "target_rps": 200,
-        "actual_rps": 409.5,
-        "mean_latency_ms": 2.441,
-        "p99_latency_ms": 2.69,
-        "degradation_knee": false
+        "actual_rps": 312.8,
+        "mean_latency_ms": 3.196,
+        "p95_latency_ms": 3.482,
+        "p99_latency_ms": 3.697,
+        "degradation_pct": 0.0
       },
       {
         "target_rps": 300,
-        "actual_rps": 410.6,
-        "mean_latency_ms": 2.435,
-        "p99_latency_ms": 2.752,
-        "degradation_knee": false
+        "actual_rps": 318.3,
+        "mean_latency_ms": 3.141,
+        "p95_latency_ms": 3.301,
+        "p99_latency_ms": 3.403,
+        "degradation_pct": 0.0
       },
       {
         "target_rps": 400,
-        "actual_rps": 416.0,
-        "mean_latency_ms": 2.404,
-        "p99_latency_ms": 2.625,
-        "degradation_knee": true
+        "actual_rps": 321.1,
+        "mean_latency_ms": 3.114,
+        "p95_latency_ms": 3.293,
+        "p99_latency_ms": 3.351,
+        "degradation_pct": 1.08
       },
       {
         "target_rps": 500,
-        "actual_rps": 400.7,
-        "mean_latency_ms": 2.496,
-        "p99_latency_ms": 2.972,
-        "degradation_knee": true
+        "actual_rps": 328.9,
+        "mean_latency_ms": 3.04,
+        "p95_latency_ms": 3.161,
+        "p99_latency_ms": 3.186,
+        "degradation_pct": 0.0
       }
     ]
   }

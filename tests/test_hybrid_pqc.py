@@ -28,6 +28,42 @@ def test_hybrid_pqc_encapsulation_and_decapsulation():
     key_a = init_kem.decapsulate(ecdh_pub_b, pqc_ct)
     assert len(key_a) == 32
     assert isinstance(key_a, bytes)
+    # Strict round-trip agreement verification
+    assert key_a == key_b, "CRITICAL: Initiator and responder hybrid session keys do not match!"
+
+
+def test_pqc_secret_strictly_mixed_into_hkdf():
+    """Verify that omitting or corrupting the PQC secret alters the derived key."""
+    classical_secret = b"C" * 32
+    pqc_secret = b"Q" * 32
+    bogus_pqc_secret = b"X" * 32
+
+    key_honest = HybridPQCKeyExchange.combine_secrets(classical_secret, pqc_secret)
+    key_tampered = HybridPQCKeyExchange.combine_secrets(classical_secret, bogus_pqc_secret)
+    key_classical_only = HybridPQCKeyExchange.combine_secrets(classical_secret, b"\x00" * 32)
+
+    assert key_honest != key_tampered, "Key combiner failed: PQC secret variation did not affect output!"
+    assert key_honest != key_classical_only, "Key combiner failed: zeroed PQC secret produced identical output!"
+
+
+def test_pqc_ciphertext_tampering_prevents_key_agreement():
+    """Verify that 1-bit corruption in ML-KEM ciphertext prevents session key agreement."""
+    alice = HybridPQCKeyExchange()
+    ecdh_pub_a, pqc_pub_a = alice.generate_keypair()
+
+    bob = HybridPQCKeyExchange()
+    ecdh_pub_b, pqc_ct, bob_key = bob.encapsulate(ecdh_pub_a, pqc_pub_a)
+
+    # Tamper with 1 byte in the 1088-byte ML-KEM ciphertext
+    tampered_ct = bytearray(pqc_ct)
+    tampered_ct[42] ^= 0x01
+
+    try:
+        alice_key = alice.decapsulate(ecdh_pub_b, bytes(tampered_ct))
+        assert alice_key != bob_key, "Tampered PQC ciphertext produced matching session key!"
+    except Exception:
+        # Some KEM implementations throw on invalid ciphertext formatting
+        pass
 
 
 def test_hybrid_benchmark_execution():

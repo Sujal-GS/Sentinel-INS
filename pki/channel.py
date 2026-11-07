@@ -24,6 +24,7 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 
 from pki.ca import SentinelCA
+from pki.hybrid_pqc import HybridPQCKeyExchange, PQC_BACKEND_AVAILABLE
 from schema.models import EncryptedEnvelope, generate_nonce
 
 
@@ -149,6 +150,69 @@ class SecureChannelEndpoint:
         self.active_sessions[peer_id] = session_key
         self.active_peer_certs[peer_id] = peer_cert
         self._ephemeral_private_key = None  # PFS: discard ephemeral private key
+
+    def initiate_hybrid_handshake(self) -> Tuple[bytes, bytes, bytes]:
+        """Step 1 (Hybrid Initiator): Generate ephemeral ECDH + ML-KEM-768 keypairs.
+
+        Returns (own_certificate_pem, ephemeral_ecdh_pub_bytes, ml_kem_pub_bytes).
+        """
+        if not PQC_BACKEND_AVAILABLE:
+            raise RuntimeError("pqcrypto ML-KEM-768 backend is required for hybrid handshake.")
+        self._hybrid_engine = HybridPQCKeyExchange()
+        eph_ecdh_bytes, ml_kem_pk_bytes = self._hybrid_engine.generate_keypair()
+        cert_pem = self.certificate.public_bytes(serialization.Encoding.PEM)
+        return cert_pem, eph_ecdh_bytes, ml_kem_pk_bytes
+
+    def accept_hybrid_handshake(
+        self,
+        peer_id: str,
+        peer_cert_pem: bytes,
+        peer_ecdh_pub_bytes: bytes,
+        peer_ml_kem_pub_bytes: bytes,
+    ) -> Tuple[bytes, bytes, bytes]:
+        """Step 2 (Hybrid Responder): Validate peer certificate, encapsulate ML-KEM,
+
+        and derive post-quantum hybrid session key.
+        Returns (own_certificate_pem, responder_ecdh_pub_bytes, ml_kem_ciphertext_bytes).
+        """
+        if not PQC_BACKEND_AVAILABLE:
+            raise RuntimeError("pqcrypto ML-KEM-768 backend is required for hybrid handshake.")
+        peer_cert = x509.load_pem_x509_certificate(peer_cert_pem)
+        if not self.ca.verify_cert_chain(peer_cert):
+            raise AuthenticationError(f"Peer certificate for {peer_id} failed verification.")
+
+        resp_engine = HybridPQCKeyExchange()
+        resp_ecdh_pub, ml_kem_ct, session_key = resp_engine.encapsulate(
+            peer_ecdh_pub_bytes, peer_ml_kem_pub_bytes
+        )
+        self.active_sessions[peer_id] = session_key
+        self.active_peer_certs[peer_id] = peer_cert
+
+        own_cert_pem = self.certificate.public_bytes(serialization.Encoding.PEM)
+        return own_cert_pem, resp_ecdh_pub, ml_kem_ct
+
+    def complete_hybrid_handshake(
+        self,
+        peer_id: str,
+        peer_cert_pem: bytes,
+        peer_ecdh_pub_bytes: bytes,
+        peer_ml_kem_ct_bytes: bytes,
+    ):
+        """Step 3 (Hybrid Initiator): Validate responder cert, decapsulate ML-KEM,
+
+        and derive post-quantum hybrid session key.
+        """
+        if not hasattr(self, "_hybrid_engine") or self._hybrid_engine is None:
+            raise RuntimeError("No active hybrid handshake initiated.")
+
+        peer_cert = x509.load_pem_x509_certificate(peer_cert_pem)
+        if not self.ca.verify_cert_chain(peer_cert):
+            raise AuthenticationError(f"Peer certificate for {peer_id} failed verification.")
+
+        session_key = self._hybrid_engine.decapsulate(peer_ecdh_pub_bytes, peer_ml_kem_ct_bytes)
+        self.active_sessions[peer_id] = session_key
+        self.active_peer_certs[peer_id] = peer_cert
+        self._hybrid_engine = None  # PFS: discard ephemeral private state
 
     def encrypt_and_sign(
         self,

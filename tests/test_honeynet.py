@@ -125,3 +125,28 @@ def test_entropy_calculation():
     low_ent = shannon_entropy("ab")
     high_ent = shannon_entropy("abcdefghijklmnopqrstuvwxyz1234567890!@#$%^&*()")
     assert high_ent > low_ent
+
+
+def test_mutation_route_gating_invalidates_old_paths(honeynet_client):
+    """Verify Moving Target Defense: when honeynet mutates, old routes return 404 and new routes respond."""
+    client, engine, _ = honeynet_client
+    initial_login_route = engine.state.routes["login"]  # e.g. "/login"
+
+    # In generation 0, initial route responds with 200/401
+    resp_init = client.get(initial_login_route)
+    assert resp_init.status_code == 200
+
+    # Mutate to generation 1 with a seed that changes routes
+    new_state = engine.mutate(9999)
+    new_login_route = new_state.routes["login"]
+
+    # Verify that the new route is active
+    resp_new = client.get(new_login_route)
+    assert resp_new.status_code == 200
+
+    # If the route actually changed, the old route MUST return 404
+    if new_login_route != initial_login_route:
+        resp_old = client.get(initial_login_route)
+        assert resp_old.status_code == 404
+        assert "404 Resource Not Found" in resp_old.get_data(as_text=True)
+

@@ -1,7 +1,11 @@
-"""Embedded Snort 3 Signature Matching Engine.
+"""Snort-compatible rule engine (Python emulation).
 
-Parses Snort 3 rule definitions, matches incoming HTTP request logs
-against content/PCRE signatures, and generates structured Snort alert events.
+Parses standard Snort rule definitions (content, nocase, pcre, sid, msg, classtype),
+matches incoming HTTP request logs against content/PCRE signatures, and generates
+structured alert events identical to Snort 3 alert formats.
+
+NOTE: This is a Snort-compatible rule engine in Python emulation, providing portable
+signature execution without requiring native libdaq or host-level Snort 3 compilation.
 """
 from __future__ import annotations
 
@@ -11,7 +15,7 @@ from typing import Any, Dict, List, Optional
 
 
 class SnortRule:
-    """Represents a compiled Snort 3 rule."""
+    """Represents a compiled Snort-compatible rule."""
 
     def __init__(
         self,
@@ -48,14 +52,15 @@ class SnortRule:
         return True
 
 
-class Snort3Engine:
-    """Loads and executes custom Snort 3 rules against request payloads."""
+class SnortCompatibleEngine:
+    """Snort-compatible rule engine (Python emulation) loading standard Snort rules."""
 
     def __init__(self, rules_file: Optional[Path] = None):
         self.rules_file = rules_file or Path("ids/snort/rules/sentinel.rules")
         self.rules: List[SnortRule] = []
         if self.rules_file.exists():
             self.load_rules(self.rules_file)
+
 
     def load_rules(self, filepath: Path):
         """Parse Snort 3 rule definitions from file."""
@@ -88,21 +93,26 @@ class Snort3Engine:
             sid = int(sid_match.group(1))
             classtype = class_match.group(1) if class_match else "unknown"
 
-            # Parse content clauses
+            # Parse tokens: split by ';'
+            tokens = [t.strip() for t in opts_str.split(";") if t.strip()]
             contents = []
             nocases = []
-            content_matches = re.finditer(r'content:"([^"]+)"(?:,([^;]+))?;', opts_str)
-            for m in content_matches:
-                contents.append(m.group(1))
-                modifiers = m.group(2) or ""
-                nocases.append("nocase" in modifiers)
-
-            # Parse PCRE clauses: matches /.../flags where / can be escaped with \
             pcres = []
-            pcre_matches = re.finditer(r'pcre:"/(.*?)(?<!\\)/([a-zA-Z]*)";', opts_str)
-            for m in pcre_matches:
-                pat = m.group(1).replace(r"\/", "/")
-                pcres.append(pat)
+
+            for token in tokens:
+                if token.startswith('content:'):
+                    c_match = re.search(r'content:"([^"]+)"(?:,([^;]+))?', token)
+                    if c_match:
+                        contents.append(c_match.group(1))
+                        mod = c_match.group(2) or ""
+                        nocases.append("nocase" in mod)
+                elif token == "nocase" and contents:
+                    nocases[-1] = True
+                elif token.startswith('pcre:'):
+                    p_match = re.search(r'pcre:"/(.*?)(?<!\\)/([a-zA-Z]*)', token)
+                    if p_match:
+                        pat = p_match.group(1).replace(r"\/", "/")
+                        pcres.append(pat)
 
             return SnortRule(
                 sid=sid,
@@ -131,3 +141,7 @@ class Snort3Engine:
                     "classtype": rule.classtype,
                 })
         return alerts
+
+
+# Backward compatibility alias
+Snort3Engine = SnortCompatibleEngine

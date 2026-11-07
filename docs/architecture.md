@@ -4,9 +4,9 @@
 
 **SENTINEL** (Self-Healing, Encrypted Network Threat Interception, Neutralization & Evasive Labyrinth) is an autonomous, closed-loop network security architecture that unifies:
 1. **Deception Technology:** An adaptive honeynet ("Labyrinth") with synthetic web vulnerabilities (SQLi, XSS, CSRF, RFI) and seed-controlled deterministic mutation.
-2. **Network Intrusion Detection & ML Classification:** Snort 3 signature inspection augmented by a Gradient Boosting session classifier that scores attack stage and sophistication.
+2. **Network Intrusion Detection & ML Classification:** Snort-compatible rule engine (Python emulation) augmented by a Gradient Boosting session classifier that scores attack stage and sophistication.
 3. **Autonomous Response Orchestration:** A policy engine that dynamically injects and expires firewall rules (nftables/iptables/dry-run) and issues signed mutation commands.
-4. **Cryptographic Control Plane:** A custom PKI hierarchy (Root CA + Intermediate CA) establishing mutually-authenticated, ephemeral ECDH session keys and AES-256-GCM encryption with replay protection, plus hybrid classical/post-quantum (Kyber/ML-KEM) key exchange.
+4. **Cryptographic Control Plane:** A custom PKI hierarchy (Root CA + Intermediate CA) establishing mutually-authenticated, ephemeral ECDH session keys and AES-256-GCM encryption with replay protection, plus hybrid classical/post-quantum (NIST FIPS 203 ML-KEM-768 via `pqcrypto`) key exchange.
 
 ---
 
@@ -28,8 +28,8 @@
                │ Session Telemetry & Request Feeds
                ▼
 ┌─────────────────────────────────────────────────────────────┐
-│ 2. ML + SNORT IDS ENGINE ("Interception")                   │
-│    • Snort 3 Signature Rules (SQLi, XSS, Path Traversal)    │
+│ 2. ML + SNORT-COMPATIBLE IDS ENGINE ("Interception")        │
+│    • Snort 3 Syntax Rule Engine (Python Emulation)          │
 │    • Session Feature Aggregator (Entropy, Burst, Signatures)│
 │    • Lightweight Gradient-Boosted Classifier                │
 │    • Outputs: Verdict (Stage, Sophistication, Confidence)   │
@@ -42,7 +42,7 @@
 │ 3. AUTONOMOUS RESPONSE ENGINE ("Neutralization")            │
 │    • Cryptographic Message Validation (Nonce, Time, Sig)    │
 │    • Dynamic Policy Engine: BLOCK / THROTTLE / REDIRECT     │
-│    • Live Firewall Driver: nftables / iptables / dry-run    │
+│    • Multi-Backend Firewall: nftables / iptables / dry-run  │
 │    • TTL Auto-Expiration & Safelist Isolation               │
 └──────────────┬──────────────────────────────────────────────┘
                │

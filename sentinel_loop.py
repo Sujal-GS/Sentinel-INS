@@ -16,6 +16,7 @@ from honeynet.mutation import MutationEngine
 from ids.detector import IntegratedDetector
 from pki.ca import SentinelCA
 from pki.channel import SecureChannelEndpoint
+from pki.hybrid_pqc import PQC_BACKEND_AVAILABLE
 from response.dispatcher import ResponseDispatcher
 from response.firewall import DryRunDriver
 from response.policy import ResponsePolicy
@@ -60,7 +61,12 @@ class LatencyTelemetry:
 class SentinelClosedLoop:
     """Integrated closed-loop system connecting all 4 subsystems."""
 
-    def __init__(self, initial_seed: int = 1000):
+    def __init__(
+        self,
+        initial_seed: int = 1000,
+        firewall_driver: Optional[BaseFirewallDriver] = None,
+        use_hybrid_pqc: bool = True,
+    ):
         # 1. Initialize PKI Hierarchy
         self.ca = SentinelCA()
         self.ca.initialize_hierarchy()
@@ -71,10 +77,18 @@ class SentinelClosedLoop:
         self.ids_ep = SecureChannelEndpoint("ids-01", ids_priv, ids_cert, self.ca)
         self.resp_ep = SecureChannelEndpoint("response-01", resp_priv, resp_cert, self.ca)
 
-        # Establish PKI Session Keys via Ephemeral ECDH Handshake
-        init_cert, init_eph = self.ids_ep.initiate_handshake()
-        resp_cert_pem, resp_eph = self.resp_ep.accept_handshake("ids-01", init_cert, init_eph)
-        self.ids_ep.complete_handshake("response-01", resp_cert_pem, resp_eph)
+        # Establish PKI Session Keys (Hybrid ECDH + ML-KEM-768 or Classic ECDH)
+        self.use_hybrid_pqc = use_hybrid_pqc and PQC_BACKEND_AVAILABLE
+        if self.use_hybrid_pqc:
+            init_cert, init_eph, init_pqc = self.ids_ep.initiate_hybrid_handshake()
+            resp_cert, resp_eph, resp_ct = self.resp_ep.accept_hybrid_handshake(
+                "ids-01", init_cert, init_eph, init_pqc
+            )
+            self.ids_ep.complete_hybrid_handshake("response-01", resp_cert, resp_eph, resp_ct)
+        else:
+            init_cert, init_eph = self.ids_ep.initiate_handshake()
+            resp_cert_pem, resp_eph = self.resp_ep.accept_handshake("ids-01", init_cert, init_eph)
+            self.ids_ep.complete_handshake("response-01", resp_cert_pem, resp_eph)
 
         # 2. Initialize Subsystems
         self.mutation_engine = MutationEngine(initial_seed=initial_seed)
@@ -86,7 +100,7 @@ class SentinelClosedLoop:
         self.client = self.honeynet_app.test_client()
 
         self.detector = IntegratedDetector()
-        self.firewall = DryRunDriver()
+        self.firewall = firewall_driver or DryRunDriver()
         self.policy = ResponsePolicy()
         self.dispatcher = ResponseDispatcher(firewall_driver=self.firewall, policy=self.policy)
 
@@ -108,14 +122,14 @@ class SentinelClosedLoop:
         req_headers = dict(headers or {})
         req_headers["X-Session-ID"] = session_id
 
-        # Gate 1: Check active firewall status for this client IP
+        # Gate 1: App-level fallback check if kernel drop was not active
         for rid, rule in self.firewall.active_rules.items():
             if rule.target == client_ip:
                 if rule.action_type == ActionType.BLOCK and not rule.is_expired():
                     return {
                         "status_code": 403,
                         "blocked_by_firewall": True,
-                        "body": "Forbidden: IP Blocked by SENTINEL Autonomous Firewall",
+                        "body": "[App-Level Fallback Block] HTTP 403 Forbidden: IP Blocked by SENTINEL Autonomous Firewall",
                         "loop_executed": False,
                     }
 

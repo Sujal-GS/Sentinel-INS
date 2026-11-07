@@ -174,3 +174,54 @@ def test_negative_expired_timestamp_rejected(active_session_endpoints):
 
     with pytest.raises(ReplayProtectionError, match="outside freshness window"):
         resp_ep.verify_and_decrypt(envelope)
+
+
+def test_classical_rsa_and_diffie_hellman():
+    """Verify syllabus classical crypto: RSA-2048 (OAEP, PSS) and Diffie-Hellman (RFC 3526 MODP 2048)."""
+    from pki.classical_pki import ClassicalRSAPKI, FiniteFieldDiffieHellman
+
+    # 1. RSA-2048 encryption / decryption
+    rsa_a = ClassicalRSAPKI(2048)
+    rsa_b = ClassicalRSAPKI(2048)
+    msg = b"SENTINEL_SYLLABUS_TEST_PAYLOAD"
+    ct = rsa_b.encrypt_oaep(msg)
+    pt = rsa_b.decrypt_oaep(ct)
+    assert pt == msg
+
+    # 2. RSA-PSS signature & tamper resistance
+    sig = rsa_a.sign_pss(msg)
+    assert rsa_a.verify_pss(msg, sig) is True
+    assert rsa_a.verify_pss(msg + b"_TAMPER", sig) is False
+
+    # 3. RFC 3526 Diffie-Hellman Key Agreement
+    alice_dh = FiniteFieldDiffieHellman()
+    bob_dh = FiniteFieldDiffieHellman()
+    k_alice = alice_dh.compute_shared_key(bob_dh.public_value)
+    k_bob = bob_dh.compute_shared_key(alice_dh.public_value)
+    assert k_alice == k_bob
+    assert len(k_alice) == 32
+
+
+def test_hybrid_pqc_channel_handshake(ca_hierarchy):
+    """Verify live SecureChannelEndpoint hybrid ECDH + ML-KEM-768 handshake and AEAD transport."""
+    from pki.hybrid_pqc import PQC_BACKEND_AVAILABLE
+    if not PQC_BACKEND_AVAILABLE:
+        pytest.skip("pqcrypto not installed")
+
+    ca = ca_hierarchy
+    ids_priv, ids_cert = ca.issue_service_cert("ids-hybrid.sentinel.local")
+    resp_priv, resp_cert = ca.issue_service_cert("response-hybrid.sentinel.local")
+
+    ids_ep = SecureChannelEndpoint("ids-h", ids_priv, ids_cert, ca)
+    resp_ep = SecureChannelEndpoint("resp-h", resp_priv, resp_cert, ca)
+
+    init_cert, init_eph, init_pqc = ids_ep.initiate_hybrid_handshake()
+    resp_cert_pem, resp_eph, resp_ct = resp_ep.accept_hybrid_handshake("ids-h", init_cert, init_eph, init_pqc)
+    ids_ep.complete_hybrid_handshake("resp-h", resp_cert_pem, resp_eph, resp_ct)
+
+    assert ids_ep.active_sessions["resp-h"] == resp_ep.active_sessions["ids-h"]
+
+    payload = {"command": "BLOCK", "ip": "198.51.100.99"}
+    envelope = ids_ep.encrypt_and_sign("resp-h", payload)
+    decrypted = resp_ep.verify_and_decrypt(envelope)
+    assert decrypted == payload

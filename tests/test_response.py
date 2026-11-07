@@ -3,7 +3,7 @@ import time
 import pytest
 
 from response.dispatcher import ResponseDispatcher
-from response.firewall import DryRunDriver, SafelistViolationError
+from response.firewall import DryRunDriver, NftablesDriver, SafelistViolationError
 from response.policy import ResponsePolicy
 from schema.models import ActionType, AttackStage, Verdict
 
@@ -100,3 +100,61 @@ def test_verdict_to_action_policy(response_engine):
     assert rule_exp.action_type == ActionType.BLOCK
     assert mut_exp is not None
     assert mut_exp.seed > 0
+
+
+def test_live_nftables_kernel_enforcement():
+    """Verify that NftablesDriver(dry_run=False) directly actuates the Linux kernel netfilter set.
+    
+    Checks direct set membership via 'nft list set inet sentinel_filter blocked_ips',
+    and verifies that teardown completely removes the table from 'nft list ruleset'.
+    """
+    driver = NftablesDriver(dry_run=False)
+    assert driver.dry_run is False, "NftablesDriver must run in LIVE mode (dry_run=False)"
+    assert driver.cmd_prefix is not None, "nft command prefix must be resolved"
+
+    target_ip = "172.28.1.199"
+    try:
+        # 1. Apply live BLOCK action
+        rule = driver.apply_action(
+            ActionType.BLOCK,
+            target=target_ip,
+            ttl=120,
+            reason="Pytest Live Kernel Test"
+        )
+        assert rule.action_type == ActionType.BLOCK
+
+        # 2. Query kernel set directly via 'nft list set inet sentinel_filter blocked_ips'
+        set_res = driver._run_nft("list set inet sentinel_filter blocked_ips")
+        set_dump = set_res.stdout
+        assert target_ip in set_dump, f"Target IP {target_ip} missing from kernel set: {set_dump}"
+        assert "flags timeout" in set_dump, "Set must have timeout flag configured"
+        assert "counter" in set_dump, "Set must have counter configured"
+
+        # 3. Remove rule (triggers auto-teardown when last rule removed)
+        removed = driver.remove_rule(rule.rule_id)
+        assert removed is True
+
+    finally:
+        driver.teardown()
+
+    # 4. Assert table inet sentinel_filter is completely deleted from global ruleset
+    ruleset_after = driver.list_ruleset()
+    assert "sentinel_filter" not in ruleset_after, f"sentinel_filter table still present after teardown: {ruleset_after}"
+
+
+def test_nftables_teardown_cleans_ruleset():
+    """Verify that teardown removes table inet sentinel_filter for each action and setup is idempotent."""
+    driver = NftablesDriver(dry_run=False)
+
+    # 1. Test BLOCK action and teardown
+    driver.apply_action(ActionType.BLOCK, "172.28.1.195", ttl=60, reason="Block test")
+    assert "sentinel_filter" in driver.list_ruleset()
+    driver.teardown()
+    assert "sentinel_filter" not in driver.list_ruleset(), "Ruleset must be clean after BLOCK teardown"
+
+    # 2. Test THROTTLE action and teardown (Idempotent re-initialization)
+    driver.apply_action(ActionType.THROTTLE, "172.28.1.196", ttl=60, reason="Throttle test")
+    assert "sentinel_filter" in driver.list_ruleset()
+    driver.teardown()
+    assert "sentinel_filter" not in driver.list_ruleset(), "Ruleset must be clean after THROTTLE teardown"
+

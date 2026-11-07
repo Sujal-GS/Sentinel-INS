@@ -1,20 +1,31 @@
-# SENTINEL Snort 3 Custom Ruleset
+# SENTINEL Snort Custom Ruleset (Compatible with Snort 2.9 and Snort 3)
 # Category: Web Application Attacks & Network Reconnaissance
 
 # 1. SQL Injection Signatures
-alert tcp any any -> $HTTP_SERVERS 8080 (msg:"SENTINEL_SQLI: Union Select Exploit Attempt"; flow:to_server,established; content:"union",nocase; content:"select",nocase,distance:1; classtype:web-application-attack; sid:1000001; rev:1;)
+alert tcp any any -> $HTTP_SERVERS 8080 (msg:"SENTINEL_SQLI: Union Select Exploit Attempt"; flow:to_server,established; content:"union"; nocase; content:"select"; nocase; classtype:web-application-attack; sid:1000001; rev:1;)
 alert tcp any any -> $HTTP_SERVERS 8080 (msg:"SENTINEL_SQLI: Auth Bypass 1=1 Pattern"; flow:to_server,established; pcre:"/'\s*or\s*'?1'?='?1/i"; classtype:web-application-attack; sid:1000002; rev:1;)
-alert tcp any any -> $HTTP_SERVERS 8080 (msg:"SENTINEL_SQLI: Comment Dashdash Injection"; flow:to_server,established; content:"--",fast_pattern; classtype:web-application-attack; sid:1000003; rev:1;)
+alert tcp any any -> $HTTP_SERVERS 8080 (msg:"SENTINEL_SQLI: Comment Dashdash Injection"; flow:to_server,established; content:"--"; fast_pattern; classtype:web-application-attack; sid:1000003; rev:1;)
+alert tcp any any -> $HTTP_SERVERS 8080 (msg:"SENTINEL_SQLI: Time-Based Blind SQLi Sleep Function"; flow:to_server,established; content:"sleep("; nocase; classtype:web-application-attack; sid:1000004; rev:1;)
 
 # 2. Cross-Site Scripting (XSS) Signatures
-alert tcp any any -> $HTTP_SERVERS 8080 (msg:"SENTINEL_XSS: Script Tag Injection"; flow:to_server,established; content:"<script",nocase; classtype:web-application-attack; sid:1000010; rev:1;)
-alert tcp any any -> $HTTP_SERVERS 8080 (msg:"SENTINEL_XSS: Event Handler Onerror Injection"; flow:to_server,established; content:"onerror=",nocase; classtype:web-application-attack; sid:1000011; rev:1;)
+alert tcp any any -> $HTTP_SERVERS 8080 (msg:"SENTINEL_XSS: Script Tag Injection"; flow:to_server,established; content:"<script"; nocase; classtype:web-application-attack; sid:1000010; rev:1;)
+alert tcp any any -> $HTTP_SERVERS 8080 (msg:"SENTINEL_XSS: Event Handler Onerror Injection"; flow:to_server,established; content:"onerror="; nocase; classtype:web-application-attack; sid:1000011; rev:1;)
+alert tcp any any -> $HTTP_SERVERS 8080 (msg:"SENTINEL_XSS: URL-Encoded Script Tag"; flow:to_server,established; content:"%3cscript"; nocase; classtype:web-application-attack; sid:1000012; rev:1;)
+alert tcp any any -> $HTTP_SERVERS 8080 (msg:"SENTINEL_XSS: Javascript URI Scheme Injection"; flow:to_server,established; content:"javascript:"; nocase; classtype:web-application-attack; sid:1000013; rev:1;)
 
 # 3. Path Traversal & Remote File Inclusion (RFI)
-alert tcp any any -> $HTTP_SERVERS 8080 (msg:"SENTINEL_LFI: Directory Traversal Dot-Dot-Slash"; flow:to_server,established; content:"../",fast_pattern; classtype:attempted-recon; sid:1000020; rev:1;)
-alert tcp any any -> $HTTP_SERVERS 8080 (msg:"SENTINEL_LFI: Sensitive System File Access (etc/passwd)"; flow:to_server,established; content:"etc/passwd",nocase; classtype:attempted-recon; sid:1000021; rev:1;)
+alert tcp any any -> $HTTP_SERVERS 8080 (msg:"SENTINEL_LFI: Directory Traversal Dot-Dot-Slash"; flow:to_server,established; content:"../"; fast_pattern; classtype:attempted-recon; sid:1000020; rev:1;)
+alert tcp any any -> $HTTP_SERVERS 8080 (msg:"SENTINEL_LFI: Sensitive System File Access (etc/passwd)"; flow:to_server,established; content:"etc/passwd"; nocase; classtype:attempted-recon; sid:1000021; rev:1;)
 alert tcp any any -> $HTTP_SERVERS 8080 (msg:"SENTINEL_RFI: Remote URL Inclusion Attempt"; flow:to_server,established; pcre:"/(file|doc|filepath|source_uri)=https?:\/\//i"; classtype:web-application-attack; sid:1000022; rev:1;)
+alert tcp any any -> $HTTP_SERVERS 8080 (msg:"SENTINEL_LFI: URL-Encoded Directory Traversal"; flow:to_server,established; content:"%2e%2e%2f"; nocase; classtype:attempted-recon; sid:1000023; rev:1;)
+alert tcp any any -> $HTTP_SERVERS 8080 (msg:"SENTINEL_LFI: Mixed-Encoded Directory Traversal"; flow:to_server,established; content:"..%2f"; nocase; classtype:attempted-recon; sid:1000024; rev:1;)
+alert tcp any any -> $HTTP_SERVERS 8080 (msg:"SENTINEL_LFI: Sensitive System File Access (etc/shadow)"; flow:to_server,established; content:"etc/shadow"; nocase; classtype:attempted-recon; sid:1000025; rev:1;)
 
 # 4. Reconnaissance & Brute Force
-alert tcp any any -> $HTTP_SERVERS 8080 (msg:"SENTINEL_RECON: Automated Vulnerability Scanner User-Agent"; flow:to_server,established; content:"User-Agent|3A|",nocase; pcre:"/(sqlmap|nikto|nmap|dirbuster|gobuster)/i"; classtype:attempted-recon; sid:1000030; rev:1;)
-alert tcp any any -> $HTTP_SERVERS 8080 (msg:"SENTINEL_BRUTE_FORCE: High Frequency Auth Attempts"; flow:to_server,established; content:"POST",nocase; content:"login",nocase; detection_filter:track by_src, count 5, seconds 10; classtype:suspicious-login; sid:1000031; rev:1;)
+alert tcp any any -> $HTTP_SERVERS 8080 (msg:"SENTINEL_RECON: Automated Vulnerability Scanner User-Agent"; flow:to_server,established; content:"User-Agent:"; nocase; pcre:"/(sqlmap|nikto|nmap|dirbuster|gobuster)/i"; classtype:attempted-recon; sid:1000030; rev:1;)
+alert tcp any any -> $HTTP_SERVERS 8080 (msg:"SENTINEL_BRUTE_FORCE: High Frequency Auth Attempts"; flow:to_server,established; content:"POST"; nocase; content:"login"; nocase; detection_filter:track by_src, count 5, seconds 10; classtype:suspicious-login; sid:1000031; rev:1;)
+alert tcp any any -> $HTTP_SERVERS 8080 (msg:"SENTINEL_RECON: Extended Security Scanner Tool"; flow:to_server,established; content:"User-Agent:"; nocase; pcre:"/(ffuf|wfuzz|hydra|wpscan|nuclei|burp)/i"; classtype:attempted-recon; sid:1000032; rev:1;)
+
+# 5. Cross-Site Request Forgery (CSRF) Signatures
+alert tcp any any -> $HTTP_SERVERS 8080 (msg:"SENTINEL_CSRF: State-Changing Post to Sensitive Admin Endpoint"; flow:to_server,established; content:"POST"; nocase; pcre:"/(transfer|change_password|admin\/users|restart_service|flush_cache)/i"; classtype:web-application-attack; sid:1000040; rev:1;)
+alert tcp any any -> $HTTP_SERVERS 8080 (msg:"SENTINEL_CSRF: Untrusted Cross-Origin Referer in Administrative Request"; flow:to_server,established; content:"Referer:"; nocase; pcre:"/(attacker|evil|phish)/i"; classtype:web-application-attack; sid:1000041; rev:1;)
