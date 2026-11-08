@@ -8,7 +8,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 import time
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional, Set, Tuple
 
 from honeynet.app import create_honeynet_app
 from honeynet.logger import SessionLogger
@@ -91,14 +91,9 @@ class SentinelClosedLoop:
             self.ids_ep.complete_handshake("response-01", resp_cert_pem, resp_eph)
 
         # 2. Initialize Subsystems
+        self.blocked_sessions: Set[str] = set()
         self.mutation_engine = MutationEngine(initial_seed=initial_seed)
         self.session_logger = SessionLogger()
-        self.honeynet_app = create_honeynet_app(
-            mutation_engine=self.mutation_engine,
-            session_logger=self.session_logger,
-        )
-        self.client = self.honeynet_app.test_client()
-
         self.detector = IntegratedDetector()
         self.firewall = firewall_driver or DryRunDriver()
         self.policy = ResponsePolicy()
@@ -107,6 +102,101 @@ class SentinelClosedLoop:
         # Telemetry
         self.telemetry = LatencyTelemetry()
         self.loop_events: List[Dict[str, Any]] = []
+
+        self.honeynet_app = create_honeynet_app(
+            mutation_engine=self.mutation_engine,
+            session_logger=self.session_logger,
+            on_request_callback=self._handle_live_honeynet_request,
+            firewall_check_callback=self._check_firewall_blocked,
+        )
+        self.client = self.honeynet_app.test_client()
+
+    def _check_firewall_blocked(self, client_ip: str, session_id: str) -> bool:
+        """Check whether a client IP or session has been blocked by the firewall."""
+        if session_id in self.blocked_sessions:
+            return True
+        for rid, rule in self.firewall.active_rules.items():
+            if rule.target == client_ip and rule.action_type == ActionType.BLOCK and not rule.is_expired():
+                return True
+        return False
+
+    def _handle_live_honeynet_request(
+        self,
+        method: str,
+        path: str,
+        remote_addr: str,
+        session_id: str,
+        params: Dict[str, Any],
+        status_code: int,
+        headers: Dict[str, str],
+        evidence: Optional[List[str]] = None,
+    ):
+        """Asynchronously feed live socket HTTP traffic into the closed-loop defense pipeline."""
+        # Avoid duplicate ingestion if invoked via dispatch_request
+        if headers.get("X-Internal-Dispatch") == "1":
+            return
+
+        # Map loopback browser traffic to a virtual attacker subnet IP so safelist is preserved
+        effective_ip = headers.get("X-Forwarded-For")
+        if not effective_ip or effective_ip in ["127.0.0.1", "::1", "localhost"]:
+            effective_ip = f"172.28.1.{100 + (len(self.loop_events) % 150)}"
+
+        t0_request = time.perf_counter()
+        verdict = self.detector.process_request(
+            session_id=session_id,
+            client_ip=effective_ip,
+            method=method,
+            path=path,
+            params=params,
+            status_code=status_code,
+            headers=headers,
+        )
+        t1_detected = time.perf_counter()
+
+        if verdict:
+            verdict_dict = json.loads(verdict.model_dump_json())
+            envelope = self.ids_ep.encrypt_and_sign("response-01", verdict_dict)
+            t2_encrypted = time.perf_counter()
+
+            decrypted_dict = self.resp_ep.verify_and_decrypt(envelope)
+            ingested_verdict = parse_payload(decrypted_dict)
+            assert isinstance(ingested_verdict, Verdict)
+            t3_decrypted = time.perf_counter()
+
+            rule, mutate_cmd = self.policy.evaluate_verdict(ingested_verdict)
+            applied_rule = self.firewall.apply_action(
+                action_type=rule.action_type,
+                target=rule.target,
+                ttl=rule.ttl,
+                reason=rule.reason,
+            )
+            t4_action_applied = time.perf_counter()
+
+            if rule.action_type == ActionType.BLOCK:
+                self.blocked_sessions.add(session_id)
+
+            if mutate_cmd:
+                self.mutation_engine.mutate(mutate_cmd.seed, surfaces=[s.value for s in mutate_cmd.surfaces])
+            t5_mutated = time.perf_counter()
+
+            self.telemetry.record_hop(
+                session_id=session_id,
+                t_request=t0_request,
+                t_detected=t1_detected,
+                t_encrypted=t2_encrypted,
+                t_decrypted=t3_decrypted,
+                t_action_applied=t4_action_applied,
+                t_mutated=t5_mutated,
+            )
+
+            self.loop_events.append({
+                "session_id": session_id,
+                "client_ip": effective_ip,
+                "verdict": verdict.model_dump(),
+                "rule": applied_rule.to_dict(),
+                "mutate_cmd": mutate_cmd.model_dump() if mutate_cmd else None,
+                "generation": self.mutation_engine.state.generation,
+            })
 
     def dispatch_request(
         self,
@@ -121,6 +211,7 @@ class SentinelClosedLoop:
         params = params or {}
         req_headers = dict(headers or {})
         req_headers["X-Session-ID"] = session_id
+        req_headers["X-Internal-Dispatch"] = "1"
 
         # Gate 1: App-level fallback check if kernel drop was not active
         for rid, rule in self.firewall.active_rules.items():

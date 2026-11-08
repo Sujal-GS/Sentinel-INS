@@ -236,6 +236,8 @@ def create_dashboard_app(loop: Optional[SentinelClosedLoop] = None) -> Flask:
                 loop_instance.firewall.teardown()
             else:
                 loop_instance.firewall.flush_all()
+            if hasattr(loop_instance, "blocked_sessions"):
+                loop_instance.blocked_sessions.clear()
             msg = f"Flushed all {count} firewall rules via kernel driver; table teardown complete."
 
         return jsonify({"status": "SUCCESS", "message": msg})

@@ -37,7 +37,9 @@ MOCK_CATALOG_ASSETS = [
 
 
 def create_honeynet_app(mutation_engine: Optional[MutationEngine] = None,
-                        session_logger: Optional[SessionLogger] = None) -> Flask:
+                        session_logger: Optional[SessionLogger] = None,
+                        on_request_callback: Optional[Any] = None,
+                        firewall_check_callback: Optional[Any] = None) -> Flask:
     """Factory function for creating the Honeynet Flask application."""
     app = Flask(__name__, template_folder=str(TEMPLATES_DIR))
     engine = mutation_engine or MutationEngine(initial_seed=1000)
@@ -73,6 +75,24 @@ def create_honeynet_app(mutation_engine: Optional[MutationEngine] = None,
             generation=state.generation,
             evidence=evidence or [],
         )
+
+        # Trigger live closed-loop hook (IDS + PKI + Response Engine)
+        if on_request_callback:
+            try:
+                on_request_callback(
+                    method=request.method,
+                    path=request.path,
+                    remote_addr=request.remote_addr or "127.0.0.1",
+                    session_id=_get_session_id(),
+                    params=dict(request.args) if request.method == "GET" else dict(request.form),
+                    status_code=status_code,
+                    headers=dict(request.headers),
+                    evidence=evidence or [],
+                )
+            except Exception as e:
+                # Keep resilient, never crash web tier
+                pass
+
         return resp
 
     def _render_404(requested_path: str):
@@ -89,7 +109,16 @@ def create_honeynet_app(mutation_engine: Optional[MutationEngine] = None,
 
     @app.before_request
     def check_route_gating():
-        """Moving Target Defense enforcement: if a path is an old/inactive variant, reject with 404."""
+        """Moving Target Defense enforcement and Firewall Isolation check."""
+        if firewall_check_callback:
+            client_ip = request.headers.get("X-Forwarded-For", request.remote_addr or "127.0.0.1")
+            sid = _get_session_id()
+            if firewall_check_callback(client_ip, sid):
+                return make_response(
+                    "[SENTINEL Autonomous Firewall] HTTP 403 Forbidden: Host or session isolated by kernel netfilter.",
+                    403
+                )
+
         path = request.path
         if path.startswith("/control/"):
             return None
