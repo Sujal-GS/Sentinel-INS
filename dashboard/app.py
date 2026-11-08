@@ -225,20 +225,24 @@ def create_dashboard_app(loop: Optional[SentinelClosedLoop] = None) -> Flask:
         data = request.get_json(force=True, silent=True) or {}
         rule_id = data.get("rule_id")
 
+        # Always clear blocked browser sessions and detector alert histories on unban
+        if hasattr(loop_instance, "blocked_sessions"):
+            loop_instance.blocked_sessions.clear()
+        if hasattr(loop_instance, "detector") and hasattr(loop_instance.detector, "clear_all_sessions"):
+            loop_instance.detector.clear_all_sessions()
+
         if rule_id and rule_id != "all" and rule_id in loop_instance.firewall.active_rules:
             loop_instance.firewall.remove_rule(rule_id)
             if len(loop_instance.firewall.active_rules) == 0 and hasattr(loop_instance.firewall, "teardown"):
                 loop_instance.firewall.teardown()
-            msg = f"Rule {rule_id} removed by SOC operator via kernel driver."
+            msg = f"Rule {rule_id} removed by SOC operator via kernel driver. Session unbanned."
         else:
             count = len(loop_instance.firewall.active_rules)
             if hasattr(loop_instance.firewall, "teardown"):
                 loop_instance.firewall.teardown()
             else:
                 loop_instance.firewall.flush_all()
-            if hasattr(loop_instance, "blocked_sessions"):
-                loop_instance.blocked_sessions.clear()
-            msg = f"Flushed all {count} firewall rules via kernel driver; table teardown complete."
+            msg = f"Flushed all {count} firewall rules via kernel driver; table teardown complete. Sessions unbanned."
 
         return jsonify({"status": "SUCCESS", "message": msg})
 

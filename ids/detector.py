@@ -26,6 +26,19 @@ class IntegratedDetector:
         # Session tracking state: session_id -> list of raw request events
         self.session_events: Dict[str, List[Dict[str, Any]]] = {}
         self.session_alerts: Dict[str, List[Dict[str, Any]]] = {}
+        self.actioned_alert_counts: Dict[str, int] = {}
+
+    def clear_session(self, session_id: str):
+        """Reset state and alert counters for a specific session."""
+        self.session_events.pop(session_id, None)
+        self.session_alerts.pop(session_id, None)
+        self.actioned_alert_counts.pop(session_id, None)
+
+    def clear_all_sessions(self):
+        """Reset all active session histories and alert counters."""
+        self.session_events.clear()
+        self.session_alerts.clear()
+        self.actioned_alert_counts.clear()
 
     def process_request(
         self,
@@ -44,6 +57,7 @@ class IntegratedDetector:
         if session_id not in self.session_events:
             self.session_events[session_id] = []
             self.session_alerts[session_id] = []
+            self.actioned_alert_counts[session_id] = 0
 
         now = time.time()
         param_str = "".join(str(v) for v in params.values())
@@ -77,14 +91,20 @@ class IntegratedDetector:
             pred_soph = max(2, pred_soph)
 
         # Attack confirmation logic:
-        # High confidence exploit or multiple alerts or confirmed attack stage
+        # Only confirm attack if there are NEW alerts for this session since last verdict
+        prev_actioned = self.actioned_alert_counts.get(session_id, 0)
+        has_new_alerts = len(all_alerts) > prev_actioned
+
         is_attack_confirmed = (
-            pred_stage_str in [AttackStage.EXPLOITATION.value, AttackStage.EXFILTRATION.value]
-            or (pred_soph >= 1 and len(all_alerts) >= 1)
-            or (len(all_alerts) >= 2)
+            has_new_alerts and (
+                pred_stage_str in [AttackStage.EXPLOITATION.value, AttackStage.EXFILTRATION.value]
+                or (pred_soph >= 1 and len(all_alerts) >= 1)
+                or (len(all_alerts) >= 2)
+            )
         )
 
         if is_attack_confirmed:
+            self.actioned_alert_counts[session_id] = len(all_alerts)
             evidence_sids = [f"SNORT_SID_{a['sid']}:{a['msg']}" for a in all_alerts]
             if not evidence_sids:
                 evidence_sids = [f"ML_ANOMALY_STAGE_{pred_stage_str}"]
