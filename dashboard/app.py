@@ -273,17 +273,17 @@ if __name__ == "__main__":
 
     # 1. Launch Decoy Honeynet Web Server on port 5000 (Daemon)
     try:
-        honeynet_server = make_server("127.0.0.1", 5000, shared_loop.honeynet_app)
+        honeynet_server = make_server("0.0.0.0", 5000, shared_loop.honeynet_app)
         honeynet_thread = threading.Thread(target=honeynet_server.serve_forever, daemon=True)
         honeynet_thread.start()
-        print("  [+] Decoy Honeynet ('Nexus Core') live at: http://127.0.0.1:5000")
+        print("  [+] Decoy Honeynet ('Nexus Core') live at: http://127.0.0.1:5000 (0.0.0.0:5000)")
     except Exception as e:
         print(f"  [!] Port 5000 honeynet binding notice: {e}")
 
     # 2. Launch SOC Command Center Visualizer on port 8000
     dashboard_app = create_dashboard_app(loop=shared_loop)
-    print("  [+] SENTINEL SOC Command Center live at:  http://127.0.0.1:8000")
+    print("  [+] SENTINEL SOC Command Center live at:  http://127.0.0.1:8000 (0.0.0.0:8000)")
     print("=" * 70)
     print("  >> OPEN IN YOUR BROWSER: http://127.0.0.1:8000 <<")
     print("=" * 70)
-    dashboard_app.run(host="127.0.0.1", port=8000, debug=False)
+    dashboard_app.run(host="0.0.0.0", port=8000, debug=False)
