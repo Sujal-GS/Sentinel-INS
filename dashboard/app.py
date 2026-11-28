@@ -10,16 +10,20 @@ Provides a unified real-time visualizer on port 8000 displaying:
 """
 from __future__ import annotations
 
+from functools import wraps
 import json
+import os
 from pathlib import Path
 import random
+import secrets
 import sys
 import time
 from typing import Any, Dict, List, Optional
-from flask import Flask, jsonify, render_template, request
+from flask import Flask, jsonify, redirect, render_template, request, session, url_for
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+from dashboard.auth import verify_operator
 from pki.channel import AuthenticationError
 from response.firewall import NftablesDriver, DryRunDriver
 from schema.models import ActionType, AttackStage, EncryptedEnvelope, Verdict
@@ -28,6 +32,8 @@ from sentinel_loop import SentinelClosedLoop
 
 def create_dashboard_app(loop: Optional[SentinelClosedLoop] = None) -> Flask:
     app = Flask(__name__, template_folder="templates")
+    app.config["TEMPLATES_AUTO_RELOAD"] = True
+    app.secret_key = os.environ.get("SENTINEL_SECRET_KEY") or secrets.token_hex(32)
     if loop is not None:
         loop_instance = loop
     else:
@@ -38,11 +44,61 @@ def create_dashboard_app(loop: Optional[SentinelClosedLoop] = None) -> Flask:
     # In-memory attack simulation counter
     attack_counter = [0]
 
+    def login_required(view_fn):
+        @wraps(view_fn)
+        def wrapped(*args, **kwargs):
+            if "user" not in session:
+                if request.path.startswith("/api/"):
+                    return jsonify({"error": "Authentication required"}), 401
+                return redirect(url_for("login", next=request.path))
+            return view_fn(*args, **kwargs)
+        return wrapped
+
+    def _get_honeynet_url() -> str:
+        env_url = os.environ.get("HONEYNET_URL", "").strip().rstrip("/")
+        if env_url:
+            return env_url
+        host_only = request.host.split(":")[0]
+        return f"{request.scheme}://{host_only}:5000"
+
     @app.route("/", methods=["GET"])
-    def index():
-        return render_template("index.html")
+    def landing():
+        return render_template("landing.html", current_user=session.get("user"), honeynet_url=_get_honeynet_url())
+
+    @app.route("/login", methods=["GET", "POST"])
+    def login():
+        if "user" in session and request.method == "GET":
+            return redirect(url_for("dashboard"))
+
+        error = None
+        next_url = request.args.get("next") or request.form.get("next") or "/dashboard"
+        if not next_url.startswith("/"):
+            next_url = "/dashboard"
+
+        if request.method == "POST":
+            username = request.form.get("username", "")
+            password = request.form.get("password", "")
+            operator = verify_operator(username, password)
+            if operator:
+                session["user"] = operator
+                return redirect(next_url)
+            error = "Invalid credentials or unauthorized account. Only the 4 team operators are permitted."
+            return render_template("login.html", error=error, next_url=next_url), 401
+
+        return render_template("login.html", error=error, next_url=next_url)
+
+    @app.route("/logout", methods=["GET", "POST"])
+    def logout():
+        session.clear()
+        return redirect(url_for("landing"))
+
+    @app.route("/dashboard", methods=["GET"])
+    @login_required
+    def dashboard():
+        return render_template("index.html", current_user=session.get("user"), honeynet_url=_get_honeynet_url())
 
     @app.route("/api/status", methods=["GET"])
+    @login_required
     def get_status():
         state = loop_instance.mutation_engine.state
         active_rules = {
@@ -73,6 +129,7 @@ def create_dashboard_app(loop: Optional[SentinelClosedLoop] = None) -> Flask:
         })
 
     @app.route("/api/simulate_attack", methods=["POST"])
+    @login_required
     def simulate_attack():
         """Execute a selected attack vector through the full closed-loop."""
         data = request.get_json(force=True, silent=True) or {}
@@ -220,6 +277,7 @@ def create_dashboard_app(loop: Optional[SentinelClosedLoop] = None) -> Flask:
         })
 
     @app.route("/api/flush_rule", methods=["POST"])
+    @login_required
     def flush_rule():
         """Remove a specific firewall rule or all rules with kernel table teardown."""
         data = request.get_json(force=True, silent=True) or {}
@@ -247,6 +305,7 @@ def create_dashboard_app(loop: Optional[SentinelClosedLoop] = None) -> Flask:
         return jsonify({"status": "SUCCESS", "message": msg})
 
     @app.route("/api/mutate_now", methods=["POST"])
+    @login_required
     def mutate_now():
         """Manually trigger a honeynet surface mutation from the SOC."""
         new_seed = random.randint(1000, 99999)
@@ -271,19 +330,22 @@ if __name__ == "__main__":
 
     shared_loop = SentinelClosedLoop(initial_seed=1000)
 
-    # 1. Launch Decoy Honeynet Web Server on port 5000 (Daemon)
+    honeynet_port = int(os.environ.get("HONEYNET_PORT", 5000))
+    dash_port = int(os.environ.get("PORT", 8000))
+
+    # 1. Launch Decoy Honeynet Web Server (Daemon)
     try:
-        honeynet_server = make_server("0.0.0.0", 5000, shared_loop.honeynet_app)
+        honeynet_server = make_server("0.0.0.0", honeynet_port, shared_loop.honeynet_app)
         honeynet_thread = threading.Thread(target=honeynet_server.serve_forever, daemon=True)
         honeynet_thread.start()
-        print("  [+] Decoy Honeynet ('Nexus Core') live at: http://127.0.0.1:5000 (0.0.0.0:5000)")
+        print(f"  [+] Decoy Honeynet ('Nexus Core') live at: http://127.0.0.1:{honeynet_port} (0.0.0.0:{honeynet_port})")
     except Exception as e:
-        print(f"  [!] Port 5000 honeynet binding notice: {e}")
+        print(f"  [!] Port {honeynet_port} honeynet binding notice: {e}")
 
-    # 2. Launch SOC Command Center Visualizer on port 8000
+    # 2. Launch SOC Command Center Visualizer
     dashboard_app = create_dashboard_app(loop=shared_loop)
-    print("  [+] SENTINEL SOC Command Center live at:  http://127.0.0.1:8000 (0.0.0.0:8000)")
+    print(f"  [+] SENTINEL SOC Command Center live at:  http://127.0.0.1:{dash_port} (0.0.0.0:{dash_port})")
     print("=" * 70)
-    print("  >> OPEN IN YOUR BROWSER: http://127.0.0.1:8000 <<")
+    print(f"  >> OPEN IN YOUR BROWSER: http://127.0.0.1:{dash_port} <<")
     print("=" * 70)
-    dashboard_app.run(host="0.0.0.0", port=8000, debug=False)
+    dashboard_app.run(host="0.0.0.0", port=dash_port, debug=False)

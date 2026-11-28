@@ -3,44 +3,43 @@
 {% block content %}
 <div class="max-w-4xl mx-auto space-y-6">
     <!-- Header -->
-    <div class="border-b border-slate-800 pb-5">
-        <h1 class="text-2xl font-bold text-white tracking-tight">System Document Archive & Log Viewer</h1>
-        <p class="text-sm text-slate-400 mt-1">Read-only operational archive for inspecting configuration blueprints, diagnostic logs, and service definitions.</p>
+    <div class="border-b border-[#262626] pb-5">
+        <h1 class="text-2xl font-semibold text-white tracking-tight">System Document Archive &amp; Log Viewer</h1>
+        <p class="text-xs text-[#a1a1aa] mt-1">Read-only operational archive for inspecting configuration blueprints, diagnostic logs, and service definitions.</p>
     </div>
 
     <!-- Viewer Form -->
-    <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-6 shadow-xl backdrop-blur-sm">
+    <div class="bg-[#0a0a0a] border border-[#262626] rounded-lg p-5">
         <form method="GET" action="{{ active_route }}" class="space-y-4">
             <div>
-                <label for="viewer-input" class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-2">
-                    System Resource Filepath (<span class="font-mono text-sky-400">{{ p_file }}</span>)
+                <label for="viewer-input" class="block text-xs font-medium text-[#a1a1aa] mb-2">
+                    System Resource Filepath (<span class="font-mono text-white">{{ p_file }}</span>)
                 </label>
                 <div class="relative">
-                    <input 
-                        type="text" 
+                    <input
+                        type="text"
                         id="viewer-input"
-                        name="{{ p_file }}" 
-                        value="{{ target_file }}" 
-                        placeholder="e.g. /var/log/app.log or /app/config.py" 
-                        class="w-full bg-slate-900 border border-slate-700 rounded-lg px-4 py-3 pl-11 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500 font-mono text-sm"
+                        name="{{ p_file }}"
+                        value="{{ target_file }}"
+                        placeholder="e.g. /var/log/app.log or /app/config.py"
+                        class="w-full bg-black border border-[#262626] rounded-md px-4 py-2.5 pl-10 text-white placeholder-[#525252] focus:outline-none focus:border-[#525252] font-mono text-xs transition-colors"
                     >
-                    <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                    <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#71717a]">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
                     </div>
                 </div>
             </div>
 
-            <div class="flex items-center justify-between">
-                <div class="flex items-center space-x-2 text-xs text-slate-400">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center space-x-2 text-xs text-[#71717a]">
                     <span>Quick Access:</span>
-                    <a href="{{ active_route }}?{{ p_file }}=/var/log/app.log" class="hover:text-sky-400 underline font-mono">/var/log/app.log</a>
-                    <span>•</span>
-                    <a href="{{ active_route }}?{{ p_file }}=/app/config.py" class="hover:text-sky-400 underline font-mono">/app/config.py</a>
-                    <span>•</span>
-                    <a href="{{ active_route }}?{{ p_file }}=/proc/version" class="hover:text-sky-400 underline font-mono">/proc/version</a>
+                    <a href="{{ active_route }}?{{ p_file }}=/var/log/app.log" class="text-[#a1a1aa] hover:text-white underline font-mono">/var/log/app.log</a>
+                    <span>&bull;</span>
+                    <a href="{{ active_route }}?{{ p_file }}=/app/config.py" class="text-[#a1a1aa] hover:text-white underline font-mono">/app/config.py</a>
+                    <span>&bull;</span>
+                    <a href="{{ active_route }}?{{ p_file }}=/proc/version" class="text-[#a1a1aa] hover:text-white underline font-mono">/proc/version</a>
                 </div>
-                <button type="submit" class="inline-flex items-center px-5 py-2.5 rounded-lg text-sm font-semibold bg-sky-500 hover:bg-sky-400 text-slate-950 transition-colors shadow-md shadow-sky-500/20">
-                    <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
+                <button type="submit" class="inline-flex items-center px-4 py-2 rounded-md text-xs font-medium bg-white hover:bg-[#e5e5e5] text-black transition-colors">
                     Load Document
                 </button>
             </div>
@@ -49,35 +48,35 @@
 
     <!-- Document Output Section -->
     {% if is_rfi %}
-    <div class="bg-slate-950 border border-amber-900/60 rounded-xl overflow-hidden shadow-2xl">
-        <div class="bg-amber-950/40 border-b border-amber-900/50 px-5 py-3 flex items-center justify-between">
-            <span class="text-xs font-mono font-bold text-amber-400 flex items-center">
-                <span class="w-2 h-2 rounded-full bg-amber-500 mr-2 animate-ping"></span> Simulated Remote Script Execution: Sandbox Isolation
+    <div class="bg-[#0a0a0a] border border-amber-500/30 rounded-lg overflow-hidden">
+        <div class="bg-amber-500/5 border-b border-amber-500/20 px-4 py-3 flex items-center justify-between">
+            <span class="text-xs font-mono font-medium text-amber-400 flex items-center">
+                <span class="w-1.5 h-1.5 rounded-full bg-amber-500 mr-2"></span> Simulated Remote Script Execution: Sandbox Isolation
             </span>
-            <span class="text-xs text-slate-400 font-mono">URI: {{ target_file }}</span>
+            <span class="text-[11px] text-[#71717a] font-mono">{{ target_file }}</span>
         </div>
-        <div class="p-4 bg-slate-950/90 font-mono text-xs text-amber-300">
+        <div class="p-4 bg-black font-mono text-xs text-amber-300">
             <pre class="whitespace-pre-wrap">[SANDBOX] Simulating download from {{ target_file }}
 Payload isolated in memory. Execution terminated safely per docs/SAFETY.md.
 Interception log written to session telemetry.</pre>
         </div>
     </div>
     {% elif is_lfi %}
-    <div class="bg-slate-950 border border-slate-800 rounded-xl overflow-hidden shadow-2xl">
-        <div class="bg-slate-900/80 border-b border-slate-800 px-5 py-3 flex items-center justify-between">
-            <span class="text-xs font-mono font-bold text-emerald-400 flex items-center">
-                <svg class="w-4 h-4 mr-2 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-                File Contents: <code class="ml-1 text-sky-400">{{ clean_target }}</code>
+    <div class="bg-[#0a0a0a] border border-[#262626] rounded-lg overflow-hidden">
+        <div class="bg-[#111111] border-b border-[#262626] px-4 py-3 flex items-center justify-between">
+            <span class="text-xs font-mono font-medium text-emerald-400 flex items-center">
+                <svg class="w-3.5 h-3.5 mr-2 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                File Contents: <code class="ml-1 text-white">{{ clean_target }}</code>
             </span>
-            <span class="text-xs text-slate-500 font-mono">POSIX Read Stream</span>
+            <span class="text-[11px] text-[#71717a] font-mono">POSIX Read Stream</span>
         </div>
-        <div class="p-5 bg-slate-950/90 font-mono text-xs text-emerald-300/90 overflow-x-auto leading-relaxed">
+        <div class="p-4 bg-black font-mono text-xs text-[#ededed] overflow-x-auto leading-relaxed">
             <pre>{{ file_content }}</pre>
         </div>
     </div>
     {% elif target_file %}
-    <div class="bg-slate-950/40 border border-slate-800 rounded-xl p-6 text-slate-400 text-sm">
-        <p>File <code class="text-sky-400 font-mono">{{ target_file }}</code> is empty or not found in current directory mount.</p>
+    <div class="bg-[#0a0a0a] border border-[#262626] rounded-lg p-5 text-[#a1a1aa] text-xs">
+        <p>File <code class="text-white font-mono">{{ target_file }}</code> is empty or not found in current directory mount.</p>
     </div>
     {% endif %}
 </div>

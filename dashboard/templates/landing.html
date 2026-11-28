@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="en" class="dark scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SENTINEL — Autonomous Closed-Loop Network Defense</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Geist', 'Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+                        mono: ['Geist Mono', 'JetBrains Mono', 'ui-monospace', 'monospace'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        html, body {
+            background-color: #000000;
+            color: #ededed;
+            font-family: 'Geist', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            overflow-x: clip;
+        }
+        .liquid-glass-nav {
+            background: linear-gradient(180deg, rgba(24, 24, 28, 0.58) 0%, rgba(10, 10, 14, 0.46) 100%);
+            backdrop-filter: blur(14px) saturate(180%);
+            -webkit-backdrop-filter: blur(14px) saturate(180%);
+            box-shadow:
+                inset 0 -1px 0 0 rgba(255, 255, 255, 0.09),
+                inset 0 1px 0 0 rgba(255, 255, 255, 0.06),
+                0 12px 32px -8px rgba(0, 0, 0, 0.75);
+        }
+        pre, code, .font-mono { font-family: 'Geist Mono', 'JetBrains Mono', ui-monospace, monospace; }
+        .tabular-nums { font-variant-numeric: tabular-nums; }
+
+        /* Subtle animated dot grid */
+        .bg-dot-grid {
+            background-image: radial-gradient(#262626 1px, transparent 1px);
+            background-size: 24px 24px;
+        }
+
+        /* Hero ambient Vercel prism glow (pure radial-gradient, zero blur filter lag) */
+        .hero-prism {
+            background:
+                radial-gradient(45% 40% at 50% 18%, rgba(0, 112, 243, 0.16) 0%, transparent 70%),
+                radial-gradient(35% 35% at 32% 28%, rgba(80, 227, 194, 0.08) 0%, transparent 70%),
+                radial-gradient(35% 35% at 68% 28%, rgba(168, 85, 247, 0.09) 0%, transparent 70%);
+        }
+
+        /* Architectural grid + GPU-only traveling light beams */
+        .bg-arch-grid {
+            background-size: 64px 64px;
+            background-image:
+                linear-gradient(to right, rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+            mask-image: radial-gradient(ellipse 85% 75% at 50% 25%, #000 55%, transparent 100%);
+            -webkit-mask-image: radial-gradient(ellipse 85% 75% at 50% 25%, #000 55%, transparent 100%);
+        }
+
+        @keyframes beamX {
+            0% { transform: translate3d(-100%, 0, 0); opacity: 0; }
+            15% { opacity: 0.9; }
+            85% { opacity: 0.9; }
+            100% { transform: translate3d(100vw, 0, 0); opacity: 0; }
+        }
+        @keyframes beamY {
+            0% { transform: translate3d(0, -100%, 0); opacity: 0; }
+            15% { opacity: 0.8; }
+            85% { opacity: 0.8; }
+            100% { transform: translate3d(0, 560px, 0); opacity: 0; }
+        }
+        .beam-h {
+            will-change: transform, opacity;
+            animation: beamX 8s linear infinite;
+        }
+        .beam-h-slow {
+            will-change: transform, opacity;
+            animation: beamX 12s linear 3s infinite;
+        }
+        .beam-v {
+            will-change: transform, opacity;
+            animation: beamY 9s linear 1.5s infinite;
+        }
+
+        /* Crisp static gradient text (zero continuous repaint) */
+        .hero-gradient-text {
+            background: linear-gradient(90deg, #ffffff 0%, #50e3c2 50%, #0070f3 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        /* Pipeline node pulse (compositor-friendly) */
+        .pipe-node {
+            transition: border-color 0.25s ease, background-color 0.25s ease, color 0.25s ease, transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .pipe-node.is-active {
+            border-color: rgba(0, 112, 243, 0.8);
+            background-color: rgba(0, 112, 243, 0.14);
+            color: #ffffff;
+            transform: translate3d(0, -1px, 0);
+        }
+
+        /* Buttery GPU-only entrance (transform + opacity only, no blur) */
+        @keyframes fadeUp {
+            from {
+                opacity: 0;
+                transform: translate3d(0, 14px, 0);
+            }
+            to {
+                opacity: 1;
+                transform: translate3d(0, 0, 0);
+            }
+        }
+        .animate-hero {
+            opacity: 0;
+            animation: fadeUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        .delay-100 { animation-delay: 60ms; }
+        .delay-200 { animation-delay: 120ms; }
+        .delay-300 { animation-delay: 180ms; }
+        .delay-400 { animation-delay: 240ms; }
+        .delay-500 { animation-delay: 300ms; }
+
+        /* Scroll reveal */
+        .reveal {
+            opacity: 0;
+            transform: translate3d(0, 14px, 0);
+            transition: opacity 0.55s cubic-bezier(0.16, 1, 0.3, 1), transform 0.55s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .reveal.is-visible {
+            opacity: 1;
+            transform: translate3d(0, 0, 0);
+        }
+
+        /* Clean lightweight card hover (no mousemove layout thrashing) */
+        .spotlight-card {
+            transition: border-color 0.2s ease, transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.2s ease;
+        }
+
+        /* Clean crisp terminal frame (no continuous gradient repaint) */
+        .terminal-frame {
+            position: relative;
+            background: #0a0a0a;
+            border: 1px solid #262626;
+            border-radius: 0.5rem;
+        }
+
+        /* Terminal line reveal */
+        .term-line {
+            opacity: 0;
+            transform: translateX(-6px);
+            transition: opacity 0.35s cubic-bezier(0.16, 1, 0.3, 1), transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .term-line.active {
+            opacity: 1;
+            transform: translateX(0);
+        }
+
+        /* Active hop highlight */
+        .hop-card {
+            transition: border-color 0.4s ease, transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.4s ease;
+        }
+        .hop-card.hop-active {
+            border-color: rgba(0, 112, 243, 0.65);
+            background-color: #0d1117;
+            transform: translateY(-3px);
+        }
+
+        /* Blinking terminal cursor */
+        @keyframes blink {
+            0%, 49% { opacity: 1; }
+            50%, 100% { opacity: 0; }
+        }
+        .cursor-blink {
+            animation: blink 1s step-end infinite;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-white selection:text-black">
+
+    <!-- Sticky Liquid Glass Navbar -->
+    <header id="navbar" class="sticky top-0 z-50 mx-auto w-full max-w-6xl rounded-b-2xl liquid-glass-nav">
+        <div class="px-5 sm:px-7 h-14 flex items-center justify-between">
+            <a href="/" class="flex items-center space-x-2.5 text-white font-semibold text-sm tracking-tight group">
+                <svg class="w-5 h-5 text-white transition-transform duration-300 group-hover:scale-105" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M12 2L20.5 6.5V13.5C20.5 18.2 16.8 21.5 12 22.5C7.2 21.5 3.5 18.2 3.5 13.5V6.5L12 2Z" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/>
+                    <path d="M12 7L16.5 9.5V14.5L12 17L7.5 14.5V9.5L12 7Z" fill="currentColor"/>
+                    <circle cx="12" cy="12" r="1.5" fill="#000000"/>
+                </svg>
+                <span>SENTINEL</span>
+            </a>
+
+            <nav class="hidden md:flex items-center space-x-6 text-xs text-[#a1a1aa]">
+                <a href="#subsystems" class="hover:text-white transition-colors duration-200">Subsystems</a>
+                <a href="#architecture" class="hover:text-white transition-colors duration-200">Closed Loop</a>
+                <a href="#benchmarks" class="hover:text-white transition-colors duration-200">Benchmarks</a>
+                <a href="#team" class="hover:text-white transition-colors duration-200">Team</a>
+            </nav>
+
+            <div class="flex items-center space-x-3">
+                {% if current_user %}
+                <span class="hidden sm:inline-flex items-center px-2.5 py-1 rounded-md text-[11px] font-mono bg-[#0a0a0a] border border-[#262626] text-[#a1a1aa]">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 mr-1.5 animate-pulse"></span>
+                    {{ current_user.name }}
+                </span>
+                <a href="/dashboard" class="group inline-flex items-center px-3.5 py-1.5 rounded-md text-xs font-medium bg-white text-black hover:bg-[#e5e5e5] active:scale-[0.98] transition-all duration-200">
+                    <span>Open SOC Console</span>
+                    <span class="ml-1 inline-block transition-transform duration-200 group-hover:translate-x-0.5">&rarr;</span>
+                </a>
+                {% else %}
+                <a href="/login" class="group inline-flex items-center px-3.5 py-1.5 rounded-md text-xs font-medium bg-white text-black hover:bg-[#e5e5e5] active:scale-[0.98] transition-all duration-200">
+                    <span>Operator Login</span>
+                    <span class="ml-1 inline-block transition-transform duration-200 group-hover:translate-x-0.5">&rarr;</span>
+                </a>
+                {% endif %}
+            </div>
+        </div>
+    </header>
+
+    <!-- Hero Section -->
+    <section class="relative border-b border-[#262626] overflow-hidden">
+        <!-- Architectural Grid + Traveling Light Beams + Prism Glow -->
+        <div class="absolute inset-0 bg-arch-grid pointer-events-none"></div>
+        <div class="hero-prism absolute inset-0 pointer-events-none"></div>
+        <div class="absolute top-[128px] left-0 w-48 h-px bg-gradient-to-r from-transparent via-[#0070f3] to-transparent beam-h pointer-events-none"></div>
+        <div class="absolute top-[320px] left-0 w-64 h-px bg-gradient-to-r from-transparent via-[#50e3c2]/70 to-transparent beam-h-slow pointer-events-none"></div>
+        <div class="hidden md:block absolute top-0 left-[25%] w-px h-40 bg-gradient-to-b from-transparent via-[#0070f3]/70 to-transparent beam-v pointer-events-none"></div>
+        <div class="hidden md:block absolute top-0 right-[25%] w-px h-40 bg-gradient-to-b from-transparent via-white/40 to-transparent beam-v pointer-events-none" style="animation-delay: 3.5s;"></div>
+
+        <div class="relative max-w-6xl mx-auto px-4 sm:px-6 pt-20 pb-16 sm:pt-28 sm:pb-24 text-center">
+            <div class="animate-hero delay-100 inline-flex items-center px-3 py-1 rounded-full bg-[#0a0a0a]/90 border border-[#262626] text-[11px] font-mono text-[#a1a1aa] mb-6">
+                <span>SENTINEL v2.4 &bull; Post-Quantum Closed-Loop Defense</span>
+            </div>
+
+            <h1 class="animate-hero delay-200 text-4xl sm:text-6xl lg:text-7xl font-semibold tracking-tight text-white max-w-4xl mx-auto leading-[1.05]">
+                Your attack surface, <br class="hidden sm:inline">
+                <span class="hero-gradient-text">never static.</span>
+            </h1>
+
+            <p class="animate-hero delay-300 mt-6 text-base sm:text-lg text-[#a1a1aa] max-w-2xl mx-auto leading-relaxed">
+                SENTINEL is an autonomous cyber-defense platform. It traps adversaries inside a self-mutating honeynet, scores threats with Snort + Machine Learning, signs verdicts over NIST FIPS 203 ML-KEM-768, and drops hostile IPs directly in the Linux kernel.
+            </p>
+
+            <div class="animate-hero delay-400 mt-9 flex flex-wrap items-center justify-center gap-3">
+                <a href="{% if current_user %}/dashboard{% else %}/login{% endif %}"
+                   class="group inline-flex items-center px-5 py-2.5 rounded-md text-sm font-medium bg-white text-black hover:bg-[#e5e5e5] active:scale-[0.98] transition-all duration-200 shadow-[0_0_25px_-5px_rgba(255,255,255,0.3)]">
+                    <span>{% if current_user %}Launch SOC Console{% else %}Operator Login{% endif %}</span>
+                    <svg class="w-4 h-4 ml-2 transition-transform duration-200 group-hover:translate-x-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
+                </a>
+                <a href="#subsystems"
+                   class="inline-flex items-center px-5 py-2.5 rounded-md text-sm font-medium bg-[#0a0a0a]/90 text-[#ededed] border border-[#262626] hover:border-[#404040] hover:bg-[#111111] active:scale-[0.98] transition-all duration-200">
+                    How SENTINEL Works
+                </a>
+            </div>
+
+            <!-- Interactive Vercel-Style Live Showcase Console -->
+            <div class="animate-hero delay-500 mt-14 max-w-4xl mx-auto text-left relative">
+                <!-- Architectural + Crosshairs -->
+                <span class="hidden sm:block absolute -top-2.5 -left-2.5 text-[#525252] font-mono text-sm select-none">+</span>
+                <span class="hidden sm:block absolute -top-2.5 -right-2.5 text-[#525252] font-mono text-sm select-none">+</span>
+                <span class="hidden sm:block absolute -bottom-2.5 -left-2.5 text-[#525252] font-mono text-sm select-none">+</span>
+                <span class="hidden sm:block absolute -bottom-2.5 -right-2.5 text-[#525252] font-mono text-sm select-none">+</span>
+
+                <div class="terminal-frame shadow-2xl">
+                    <!-- Console Header with Interactive Scenario Tabs -->
+                    <div class="px-4 py-2.5 border-b border-[#262626] bg-black/95 rounded-t-lg flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center space-x-1.5">
+                            <span class="w-2.5 h-2.5 rounded-full bg-[#262626]"></span>
+                            <span class="w-2.5 h-2.5 rounded-full bg-[#262626]"></span>
+                            <span class="w-2.5 h-2.5 rounded-full bg-[#262626]"></span>
+                            <div class="ml-3 flex items-center space-x-1 bg-[#0a0a0a] border border-[#262626] rounded p-0.5">
+                                <button onclick="switchTrace('sqli')" id="tab-sqli" class="trace-tab px-2.5 py-0.5 rounded text-[11px] font-mono bg-[#171717] text-white transition-colors">SQLi Trap</button>
+                                <button onclick="switchTrace('xss')" id="tab-xss" class="trace-tab px-2.5 py-0.5 rounded text-[11px] font-mono text-[#71717a] hover:text-white transition-colors">XSS Trap</button>
+                                <button onclick="switchTrace('pqc')" id="tab-pqc" class="trace-tab px-2.5 py-0.5 rounded text-[11px] font-mono text-[#71717a] hover:text-white transition-colors">PQC Handshake</button>
+                            </div>
+                        </div>
+                        <div class="flex items-center space-x-2">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                            <span id="term-status" class="text-[11px] font-mono text-emerald-400 tabular-nums">2.83 ms pipeline</span>
+                        </div>
+                    </div>
+
+                    <!-- Animated Pipeline Strip -->
+                    <div class="px-5 py-3 border-b border-[#1a1a1a] bg-[#050505] flex items-center justify-between gap-2 overflow-x-auto">
+                        <div class="pipe-node px-2.5 py-1 rounded border border-[#262626] bg-black text-[10px] font-mono text-[#71717a] whitespace-nowrap" data-node="0">01. INGRESS</div>
+                        <span class="text-[#333333] text-xs">&rarr;</span>
+                        <div class="pipe-node px-2.5 py-1 rounded border border-[#262626] bg-black text-[10px] font-mono text-[#71717a] whitespace-nowrap" data-node="1">02. IDS + GBDT</div>
+                        <span class="text-[#333333] text-xs">&rarr;</span>
+                        <div class="pipe-node px-2.5 py-1 rounded border border-[#262626] bg-black text-[10px] font-mono text-[#71717a] whitespace-nowrap" data-node="2">03. ML-KEM-768</div>
+                        <span class="text-[#333333] text-xs">&rarr;</span>
+                        <div class="pipe-node px-2.5 py-1 rounded border border-[#262626] bg-black text-[10px] font-mono text-[#71717a] whitespace-nowrap" data-node="3">04. NFTABLES DROP</div>
+                        <span class="text-[#333333] text-xs">&rarr;</span>
+                        <div class="pipe-node px-2.5 py-1 rounded border border-[#262626] bg-black text-[10px] font-mono text-[#71717a] whitespace-nowrap" data-node="4">05. MTD MUTATE</div>
+                    </div>
+
+                    <!-- Live Terminal Stream -->
+                    <div id="hero-terminal" class="p-5 font-mono text-xs leading-relaxed space-y-2 text-[#a1a1aa] min-h-[152px]">
+                        <div class="term-line"><span class="text-[#71717a]">[01]</span> <span class="text-white">INGRESS</span> &rarr; GET /search?q=assets' UNION SELECT ... <span class="text-[#71717a]">(172.28.1.105)</span></div>
+                        <div class="term-line"><span class="text-[#71717a]">[02]</span> <span class="text-[#0070f3]">IDS/ML</span> &nbsp;&rarr; Snort SID 1000001 + GBDT Stage: <span class="text-red-400">EXPLOITATION (99.8%)</span></div>
+                        <div class="term-line"><span class="text-[#71717a]">[03]</span> <span class="text-white">PKI/PQC</span> &rarr; Signed ECDSA-P256 + <span class="text-[#ededed]">ML-KEM-768</span> + AES-256-GCM</div>
+                        <div class="term-line"><span class="text-[#71717a]">[04]</span> <span class="text-emerald-400">KERNEL</span> &nbsp;&rarr; <code class="text-white">nft add element inet sentinel_filter blocked_ips { 172.28.1.105 }</code></div>
+                        <div class="term-line"><span class="text-[#71717a]">[05]</span> <span class="text-[#ededed]">MUTATE</span> &nbsp;&rarr; Honeynet shifted Gen 0 &rarr; Gen 1 <span class="text-[#71717a]">(old routes return 404)</span><span class="cursor-blink text-white ml-1">_</span></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Empirical Benchmarks Strip -->
+    <section id="benchmarks" class="border-b border-[#262626] bg-[#0a0a0a]">
+        <div class="max-w-6xl mx-auto grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-[#262626]">
+            <div class="reveal p-6 sm:p-8 spotlight-card">
+                <div class="text-xs font-mono text-[#71717a] uppercase">ML Priority Ranker</div>
+                <div class="mt-2 text-3xl font-semibold text-white font-mono tabular-nums" data-count-target="100.0" data-count-suffix="%">100.0%</div>
+                <div class="mt-1 text-xs text-[#a1a1aa]">Precision@10 with zero alerts suppressed</div>
+            </div>
+            <div class="reveal p-6 sm:p-8 spotlight-card" style="transition-delay: 60ms;">
+                <div class="text-xs font-mono text-[#71717a] uppercase">False Positive Rate</div>
+                <div class="mt-2 text-3xl font-semibold text-emerald-400 font-mono tabular-nums">0.00%</div>
+                <div class="mt-1 text-xs text-[#a1a1aa]">ML-filtered precision on external payload set</div>
+            </div>
+            <div class="reveal p-6 sm:p-8 spotlight-card" style="transition-delay: 120ms;">
+                <div class="text-xs font-mono text-[#71717a] uppercase">Decision Pipeline</div>
+                <div class="mt-2 text-3xl font-semibold text-white font-mono tabular-nums" data-count-target="2.83" data-count-suffix=" ms">2.83 ms</div>
+                <div class="mt-1 text-xs text-[#a1a1aa]">In-memory loop (2.94 ms native nftables drop)</div>
+            </div>
+            <div class="reveal p-6 sm:p-8 spotlight-card" style="transition-delay: 180ms;">
+                <div class="text-xs font-mono text-[#71717a] uppercase">Control Cryptography</div>
+                <div class="mt-2 text-3xl font-semibold text-white font-mono">ML-KEM-768</div>
+                <div class="mt-1 text-xs text-[#a1a1aa]">Hybrid X25519/P-256 + AES-256-GCM AEAD</div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 4 Core Subsystems -->
+    <section id="subsystems" class="py-20 border-b border-[#262626]">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6">
+            <div class="reveal max-w-2xl mb-12">
+                <div class="text-xs font-mono text-[#71717a] uppercase tracking-wider">Core Architecture</div>
+                <h2 class="mt-2 text-2xl sm:text-3xl font-semibold text-white tracking-tight">Four integrated security subsystems.</h2>
+                <p class="mt-3 text-sm text-[#a1a1aa] leading-relaxed">
+                    Typical security tools operate in isolation. SENTINEL links deception, detection, quantum-safe messaging, and kernel containment into one deterministic feedback cycle.
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 border border-[#262626] rounded-lg overflow-hidden bg-[#262626] gap-px">
+                <!-- 1. Labyrinth -->
+                <div class="reveal spotlight-card bg-[#0a0a0a] hover:bg-[#0e0e0e] p-7 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-mono text-[#0070f3]">01 / LABYRINTH</span>
+                        <span class="text-[11px] font-mono text-[#71717a] px-2 py-0.5 rounded bg-black border border-[#262626]">honeynet/</span>
+                    </div>
+                    <h3 class="text-lg font-semibold text-white">Adaptive Moving Target Honeynet</h3>
+                    <p class="text-xs text-[#a1a1aa] leading-relaxed">
+                        Exposes believable, sandboxed SQLi, XSS, LFI, and CSRF surfaces ("Nexus Core") with zero host OS or live database exposure. Upon confirmed intrusion, a seed-driven mutation engine deterministically rotates active URL routes, query parameters, fake credentials, and server banners so attacker reconnaissance expires immediately.
+                    </p>
+                </div>
+
+                <!-- 2. Interception -->
+                <div class="reveal spotlight-card bg-[#0a0a0a] hover:bg-[#0e0e0e] p-7 space-y-3" style="transition-delay: 80ms;">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-mono text-[#0070f3]">02 / INTERCEPTION</span>
+                        <span class="text-[11px] font-mono text-[#71717a] px-2 py-0.5 rounded bg-black border border-[#262626]">ids/</span>
+                    </div>
+                    <h3 class="text-lg font-semibold text-white">Dual-Engine Snort + GBDT IDS</h3>
+                    <p class="text-xs text-[#a1a1aa] leading-relaxed">
+                        Combines native Snort 2.9.20 signature inspection (via PCAP replay and portable Python rule emulation) with a 13-feature Gradient-Boosted Decision Tree (GBDT). Computes Shannon entropy, symbol density, and session cadence to score both attack stage and attacker sophistication (1&ndash;5).
+                    </p>
+                </div>
+
+                <!-- 3. Neutralization -->
+                <div class="reveal spotlight-card bg-[#0a0a0a] hover:bg-[#0e0e0e] p-7 space-y-3" style="transition-delay: 140ms;">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-mono text-emerald-400">03 / NEUTRALIZATION</span>
+                        <span class="text-[11px] font-mono text-[#71717a] px-2 py-0.5 rounded bg-black border border-[#262626]">response/</span>
+                    </div>
+                    <h3 class="text-lg font-semibold text-white">Autonomous Kernel Response Engine</h3>
+                    <p class="text-xs text-[#a1a1aa] leading-relaxed">
+                        Translates verified verdicts into policy actions (<code class="text-white">BLOCK</code>, <code class="text-white">THROTTLE</code>, <code class="text-white">MUTATE</code>) enforced directly in the Linux kernel via <code class="text-white">inet sentinel_filter</code> nftables sets. Includes hardcoded safelist immunity (<code class="text-white">127.0.0.1</code>, control subnets), TTL auto-expiration, idempotency, and atomic rollback.
+                    </p>
+                </div>
+
+                <!-- 4. PKI / PQC -->
+                <div class="reveal spotlight-card bg-[#0a0a0a] hover:bg-[#0e0e0e] p-7 space-y-3" style="transition-delay: 200ms;">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-mono text-white">04 / CONTROL PLANE</span>
+                        <span class="text-[11px] font-mono text-[#71717a] px-2 py-0.5 rounded bg-black border border-[#262626]">pki/</span>
+                    </div>
+                    <h3 class="text-lg font-semibold text-white">Hybrid Post-Quantum PKI Channel</h3>
+                    <p class="text-xs text-[#a1a1aa] leading-relaxed">
+                        Custom two-tier X.509 Certificate Authority (ECDSA P-256) establishing ephemeral ECDH + NIST FIPS 203 ML-KEM-768 hybrid session keys. All verdicts and mutation commands travel inside AES-256-GCM authenticated envelopes with monotonic nonce replay protection against Harvest-Now-Decrypt-Later threats.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Closed-Loop Execution Flow (Animated Sequential Stepper) -->
+    <section id="architecture" class="py-20 border-b border-[#262626] bg-[#050505]">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6">
+            <div class="reveal max-w-2xl mb-12">
+                <div class="text-xs font-mono text-[#71717a] uppercase tracking-wider">How It Works</div>
+                <h2 class="mt-2 text-2xl sm:text-3xl font-semibold text-white tracking-tight">End-to-end automated response in 5 hops.</h2>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-5 gap-4" id="hop-stepper">
+                <div class="reveal hop-card spotlight-card bg-[#0a0a0a] border border-[#262626] rounded-lg p-5">
+                    <div class="text-[11px] font-mono text-[#71717a]">STEP 01</div>
+                    <div class="mt-2 text-sm font-semibold text-white">Adversary Probe</div>
+                    <p class="mt-2 text-xs text-[#a1a1aa] leading-relaxed">Attacker hits Nexus Core decoy routes with SQLi, XSS, LFI, or scanner bursts.</p>
+                </div>
+                <div class="reveal hop-card spotlight-card bg-[#0a0a0a] border border-[#262626] rounded-lg p-5" style="transition-delay: 60ms;">
+                    <div class="text-[11px] font-mono text-[#0070f3]">STEP 02</div>
+                    <div class="mt-2 text-sm font-semibold text-white">IDS Classification</div>
+                    <p class="mt-2 text-xs text-[#a1a1aa] leading-relaxed">Snort signatures + GBDT model score attack stage and sophistication.</p>
+                </div>
+                <div class="reveal hop-card spotlight-card bg-[#0a0a0a] border border-[#262626] rounded-lg p-5" style="transition-delay: 120ms;">
+                    <div class="text-[11px] font-mono text-white">STEP 03</div>
+                    <div class="mt-2 text-sm font-semibold text-white">PQC Envelope</div>
+                    <p class="mt-2 text-xs text-[#a1a1aa] leading-relaxed">Verdict is signed and encrypted over ML-KEM-768 + AES-256-GCM.</p>
+                </div>
+                <div class="reveal hop-card spotlight-card bg-[#0a0a0a] border border-[#262626] rounded-lg p-5" style="transition-delay: 180ms;">
+                    <div class="text-[11px] font-mono text-emerald-400">STEP 04</div>
+                    <div class="mt-2 text-sm font-semibold text-white">Kernel Drop</div>
+                    <p class="mt-2 text-xs text-[#a1a1aa] leading-relaxed">Response engine inserts attacker IP into Linux <code class="text-white">nftables</code> drop set.</p>
+                </div>
+                <div class="reveal hop-card spotlight-card bg-[#0a0a0a] border border-[#262626] rounded-lg p-5" style="transition-delay: 240ms;">
+                    <div class="text-[11px] font-mono text-[#a1a1aa]">STEP 05</div>
+                    <div class="mt-2 text-sm font-semibold text-white">Surface Mutation</div>
+                    <p class="mt-2 text-xs text-[#a1a1aa] leading-relaxed">Honeynet shifts generation; old endpoints return 404, invalidating recon.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Authorized Team Matrix -->
+    <section id="team" class="py-20 border-b border-[#262626]">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6">
+            <div class="reveal flex flex-col sm:flex-row sm:items-end justify-between mb-12 gap-4">
+                <div>
+                    <div class="text-xs font-mono text-[#71717a] uppercase tracking-wider">Authorized Operators</div>
+                    <h2 class="mt-2 text-2xl sm:text-3xl font-semibold text-white tracking-tight">Built &amp; operated by 4 subsystem leads.</h2>
+                </div>
+                <span class="text-xs font-mono text-[#71717a] px-2.5 py-1 rounded border border-[#262626] bg-[#0a0a0a]">
+                    Access Restricted: 4 Team Accounts
+                </span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="reveal spotlight-card bg-[#0a0a0a] border border-[#262626] hover:border-[#404040] hover:-translate-y-0.5 rounded-lg p-5">
+                    <div class="text-xs font-mono text-[#0070f3]">pki/</div>
+                    <div class="mt-2 text-sm font-semibold text-white">Operator 01</div>
+                    <div class="text-xs text-[#a1a1aa] mt-0.5">Cryptography &amp; Secure Comms Lead</div>
+                    <div class="mt-3 pt-3 border-t border-[#1a1a1a] text-[11px] text-[#71717a] font-mono">
+                        X.509 CA, ECDH, ML-KEM-768
+                    </div>
+                </div>
+
+                <div class="reveal spotlight-card bg-[#0a0a0a] border border-[#262626] hover:border-[#404040] hover:-translate-y-0.5 rounded-lg p-5" style="transition-delay: 60ms;">
+                    <div class="text-xs font-mono text-[#0070f3]">honeynet/</div>
+                    <div class="mt-2 text-sm font-semibold text-white">Operator 02</div>
+                    <div class="text-xs text-[#a1a1aa] mt-0.5">Deception &amp; Honeynet Lead</div>
+                    <div class="mt-3 pt-3 border-t border-[#1a1a1a] text-[11px] text-[#71717a] font-mono">
+                        Nexus Core, MTD Mutation Engine
+                    </div>
+                </div>
+
+                <div class="reveal spotlight-card bg-[#0a0a0a] border border-[#262626] hover:border-[#404040] hover:-translate-y-0.5 rounded-lg p-5" style="transition-delay: 120ms;">
+                    <div class="text-xs font-mono text-[#0070f3]">ids/</div>
+                    <div class="mt-2 text-sm font-semibold text-white">Operator 03</div>
+                    <div class="text-xs text-[#a1a1aa] mt-0.5">Detection &amp; ML IDS Lead</div>
+                    <div class="mt-3 pt-3 border-t border-[#1a1a1a] text-[11px] text-[#71717a] font-mono">
+                        Snort 2.9 + 13-Feature GBDT
+                    </div>
+                </div>
+
+                <div class="reveal spotlight-card bg-[#0a0a0a] border border-[#262626] hover:border-[#404040] hover:-translate-y-0.5 rounded-lg p-5" style="transition-delay: 180ms;">
+                    <div class="text-xs font-mono text-[#0070f3]">response/</div>
+                    <div class="mt-2 text-sm font-semibold text-white">Operator 04</div>
+                    <div class="text-xs text-[#a1a1aa] mt-0.5">Response &amp; Infra Lead</div>
+                    <div class="mt-3 pt-3 border-t border-[#1a1a1a] text-[11px] text-[#71717a] font-mono">
+                        nftables Kernel Driver &amp; Policy
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Bottom CTA -->
+    <section class="py-20 bg-dot-grid relative overflow-hidden">
+        <div class="reveal max-w-4xl mx-auto px-4 sm:px-6 text-center">
+            <h2 class="text-2xl sm:text-3xl font-semibold text-white tracking-tight">Ready to operate the defense loop?</h2>
+            <p class="mt-2 text-xs sm:text-sm text-[#a1a1aa]">Authenticate with one of the 4 authorized team accounts to access the live SOC Command Center.</p>
+            <div class="mt-7">
+                <a href="{% if current_user %}/dashboard{% else %}/login{% endif %}"
+                   class="group inline-flex items-center px-5 py-2.5 rounded-md text-xs font-medium bg-white text-black hover:bg-[#e5e5e5] active:scale-[0.98] transition-all duration-200">
+                    <span>{% if current_user %}Open SOC Command Center{% else %}Operator Sign In{% endif %}</span>
+                    <span class="ml-1.5 inline-block transition-transform duration-200 group-hover:translate-x-0.5">&rarr;</span>
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Proper Multi-Column Vercel-Style Footer -->
+    <footer class="border-t border-[#262626] bg-black pt-14 pb-10 text-xs text-[#71717a]">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6">
+            <div class="grid grid-cols-2 md:grid-cols-5 gap-8 pb-12 border-b border-[#1a1a1a]">
+                <!-- Brand Column -->
+                <div class="col-span-2 md:col-span-1 space-y-4">
+                    <a href="/" class="flex items-center space-x-2 text-white font-semibold text-sm tracking-tight">
+                        <svg class="w-4 h-4 text-white" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                            <path d="M12 2L20.5 6.5V13.5C20.5 18.2 16.8 21.5 12 22.5C7.2 21.5 3.5 18.2 3.5 13.5V6.5L12 2Z" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/>
+                            <path d="M12 7L16.5 9.5V14.5L12 17L7.5 14.5V9.5L12 7Z" fill="currentColor"/>
+                            <circle cx="12" cy="12" r="1.5" fill="#000000"/>
+                        </svg>
+                        <span>SENTINEL</span>
+                    </a>
+                    <p class="text-[11px] text-[#71717a] leading-relaxed">
+                        Autonomous closed-loop cyber deception, ML interception, and post-quantum kernel defense.
+                    </p>
+                </div>
+
+                <!-- Column 1: Platform -->
+                <div class="space-y-3">
+                    <div class="text-white font-medium text-xs">Platform</div>
+                    <ul class="space-y-2 text-[#a1a1aa]">
+                        <li><a href="#subsystems" class="hover:text-white transition-colors">4 Subsystems</a></li>
+                        <li><a href="#architecture" class="hover:text-white transition-colors">Closed-Loop Flow</a></li>
+                        <li><a href="#benchmarks" class="hover:text-white transition-colors">Benchmarks</a></li>
+                        <li><a href="#team" class="hover:text-white transition-colors">Operator Roles</a></li>
+                    </ul>
+                </div>
+
+                <!-- Column 2: Subsystems -->
+                <div class="space-y-3">
+                    <div class="text-white font-medium text-xs">Subsystems</div>
+                    <ul class="space-y-2 text-[#a1a1aa] font-mono text-[11px]">
+                        <li><a href="#subsystems" class="hover:text-white transition-colors">honeynet/ Labyrinth</a></li>
+                        <li><a href="#subsystems" class="hover:text-white transition-colors">ids/ Snort + GBDT</a></li>
+                        <li><a href="#subsystems" class="hover:text-white transition-colors">response/ nftables</a></li>
+                        <li><a href="#subsystems" class="hover:text-white transition-colors">pki/ ML-KEM-768</a></li>
+                    </ul>
+                </div>
+
+                <!-- Column 3: Cryptography -->
+                <div class="space-y-3">
+                    <div class="text-white font-medium text-xs">Security &amp; Standards</div>
+                    <ul class="space-y-2 text-[#a1a1aa]">
+                        <li><span>NIST FIPS 203 ML-KEM-768</span></li>
+                        <li><span>ECDSA P-256 + X25519</span></li>
+                        <li><span>AES-256-GCM AEAD</span></li>
+                        <li><span>Linux Kernel Netfilter</span></li>
+                    </ul>
+                </div>
+
+                <!-- Column 4: Access -->
+                <div class="space-y-3">
+                    <div class="text-white font-medium text-xs">Console &amp; Decoy</div>
+                    <ul class="space-y-2 text-[#a1a1aa]">
+                        <li><a href="/login" class="hover:text-white transition-colors">Operator Login &rarr;</a></li>
+                        <li><a href="/dashboard" class="hover:text-white transition-colors">SOC Command Center</a></li>
+                        <li><a href="{{ honeynet_url or 'http://127.0.0.1:5000' }}" target="_blank" class="hover:text-white transition-colors">Nexus Core Honeynet &#8599;</a></li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Bottom Legal & Build Bar -->
+            <div class="pt-6 flex flex-col sm:flex-row justify-between items-center gap-3 text-[11px]">
+                <div class="text-[#71717a]">
+                    &copy; 2026 SENTINEL Security Platform. Information &amp; Network Security Capstone.
+                </div>
+                <div class="flex items-center space-x-4 font-mono text-[#71717a]">
+                    <span>51/51 Tests Passing</span>
+                    <span>&bull;</span>
+                    <span class="text-[#ededed]">ML-KEM-768 + nftables</span>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Motion & Micro-Interaction Engine -->
+    <script>
+        // 1. Scroll-triggered reveals
+        const revealObserver = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('is-visible');
+                    // Trigger numeric count-up if present
+                    const target = entry.target.querySelector('[data-count-target]') || (entry.target.hasAttribute('data-count-target') ? entry.target : null);
+                    if (target && !target.dataset.counted) {
+                        target.dataset.counted = '1';
+                        animateCounter(target);
+                    }
+                    revealObserver.unobserve(entry.target);
+                }
+            });
+        }, { threshold: 0.12, rootMargin: '0px 0px -30px 0px' });
+
+        document.querySelectorAll('.reveal').forEach(el => revealObserver.observe(el));
+
+        // 2. Smooth number count-up
+        function animateCounter(el) {
+            const end = parseFloat(el.dataset.countTarget);
+            const suffix = el.dataset.countSuffix || '';
+            const decimals = (el.dataset.countTarget.split('.')[1] || '').length;
+            const duration = 900;
+            const start = performance.now();
+
+            function tick(now) {
+                const p = Math.min(1, (now - start) / duration);
+                const eased = 1 - Math.pow(1 - p, 3);
+                el.textContent = (end * eased).toFixed(decimals) + suffix;
+                if (p < 1) requestAnimationFrame(tick);
+            }
+            requestAnimationFrame(tick);
+        }
+
+        // 3. Staggered live terminal playback + interactive trace switcher + pipeline node highlight
+        const TRACES = {
+            sqli: {
+                status: '2.83 ms pipeline',
+                lines: [
+                    `<span class="text-[#71717a]">[01]</span> <span class="text-white">INGRESS</span> &rarr; GET /search?q=assets' UNION SELECT ... <span class="text-[#71717a]">(172.28.1.105)</span>`,
+                    `<span class="text-[#71717a]">[02]</span> <span class="text-[#0070f3]">IDS/ML</span> &nbsp;&rarr; Snort SID 1000001 + GBDT Stage: <span class="text-red-400">EXPLOITATION (99.8%)</span>`,
+                    `<span class="text-[#71717a]">[03]</span> <span class="text-white">PKI/PQC</span> &rarr; Signed ECDSA-P256 + <span class="text-[#ededed]">ML-KEM-768</span> + AES-256-GCM`,
+                    `<span class="text-[#71717a]">[04]</span> <span class="text-emerald-400">KERNEL</span> &nbsp;&rarr; <code class="text-white">nft add element inet sentinel_filter blocked_ips { 172.28.1.105 }</code>`,
+                    `<span class="text-[#71717a]">[05]</span> <span class="text-[#ededed]">MUTATE</span> &nbsp;&rarr; Honeynet shifted Gen 0 &rarr; Gen 1 <span class="text-[#71717a]">(old routes return 404)</span><span class="cursor-blink text-white ml-1">_</span>`
+                ]
+            },
+            xss: {
+                status: '2.61 ms pipeline',
+                lines: [
+                    `<span class="text-[#71717a]">[01]</span> <span class="text-white">INGRESS</span> &rarr; POST /comments &lt;script&gt;document.cookie&lt;/script&gt; <span class="text-[#71717a]">(172.28.1.112)</span>`,
+                    `<span class="text-[#71717a]">[02]</span> <span class="text-[#0070f3]">IDS/ML</span> &nbsp;&rarr; Snort SID 1000010 + Entropy H(X)=4.82 <span class="text-amber-400">EXPLOITATION</span>`,
+                    `<span class="text-[#71717a]">[03]</span> <span class="text-white">PKI/PQC</span> &rarr; Envelope sealed with <span class="text-[#ededed]">ML-KEM-768</span> session key`,
+                    `<span class="text-[#71717a]">[04]</span> <span class="text-emerald-400">KERNEL</span> &nbsp;&rarr; <code class="text-white">nft add element inet sentinel_filter blocked_ips { 172.28.1.112 }</code>`,
+                    `<span class="text-[#71717a]">[05]</span> <span class="text-[#ededed]">MUTATE</span> &nbsp;&rarr; Comment route rotated to /discussion <span class="text-[#71717a]">(TTL 3600s)</span><span class="cursor-blink text-white ml-1">_</span>`
+                ]
+            },
+            pqc: {
+                status: '0.35 ms PQC exchange',
+                lines: [
+                    `<span class="text-[#71717a]">[01]</span> <span class="text-white">CA_INIT</span> &rarr; Two-tier X.509 ECDSA-P256 trust chain verified`,
+                    `<span class="text-[#71717a]">[02]</span> <span class="text-[#0070f3]">KEY_EX</span> &nbsp;&rarr; Ephemeral X25519 + <span class="text-[#ededed]">NIST FIPS 203 ML-KEM-768</span> encapsulate`,
+                    `<span class="text-[#71717a]">[03]</span> <span class="text-white">KDF</span> &nbsp;&nbsp;&nbsp;&nbsp;&rarr; HKDF-SHA256(ECDH || ML-KEM) &rarr; 256-bit AES-GCM key`,
+                    `<span class="text-[#71717a]">[04]</span> <span class="text-emerald-400">AEAD</span> &nbsp;&nbsp;&nbsp;&rarr; Verdict authenticated; replay guard monotonic nonce OK`,
+                    `<span class="text-[#71717a]">[05]</span> <span class="text-[#ededed]">TAMPER</span> &nbsp;&rarr; 1-bit ciphertext flip test: <span class="text-emerald-400">REJECTED (InvalidTag)</span><span class="cursor-blink text-white ml-1">_</span>`
+                ]
+            }
+        };
+
+        const pipeNodes = Array.from(document.querySelectorAll('.pipe-node'));
+        let termTimers = [];
+
+        function playTerminal(traceKey = 'sqli') {
+            termTimers.forEach(t => clearTimeout(t));
+            termTimers = [];
+            const trace = TRACES[traceKey] || TRACES.sqli;
+            const container = document.getElementById('hero-terminal');
+            document.getElementById('term-status').textContent = trace.status;
+
+            container.innerHTML = trace.lines.map(html => `<div class="term-line">${html}</div>`).join('');
+            const lines = Array.from(container.querySelectorAll('.term-line'));
+            pipeNodes.forEach(n => n.classList.remove('is-active'));
+
+            lines.forEach((line, idx) => {
+                const t = setTimeout(() => {
+                    line.classList.add('active');
+                    pipeNodes.forEach((n, nIdx) => n.classList.toggle('is-active', nIdx === idx));
+                }, 220 + idx * 360);
+                termTimers.push(t);
+            });
+        }
+
+        function switchTrace(key) {
+            document.querySelectorAll('.trace-tab').forEach(btn => {
+                const active = btn.id === `tab-${key}`;
+                btn.classList.toggle('bg-[#171717]', active);
+                btn.classList.toggle('text-white', active);
+                btn.classList.toggle('text-[#71717a]', !active);
+            });
+            currentTrace = key;
+            playTerminal(key);
+        }
+
+        let currentTrace = 'sqli';
+        playTerminal('sqli');
+        setInterval(() => playTerminal(currentTrace), 9000);
+
+        // 5. Sequential 5-hop architecture pulse
+        const hopCards = Array.from(document.querySelectorAll('#hop-stepper .hop-card'));
+        let activeHop = 0;
+        setInterval(() => {
+            hopCards.forEach((c, idx) => c.classList.toggle('hop-active', idx === activeHop));
+            activeHop = (activeHop + 1) % hopCards.length;
+        }, 1400);
+    </script>
+
+</body>
+</html>

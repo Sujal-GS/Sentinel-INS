@@ -42,6 +42,7 @@ def create_honeynet_app(mutation_engine: Optional[MutationEngine] = None,
                         firewall_check_callback: Optional[Any] = None) -> Flask:
     """Factory function for creating the Honeynet Flask application."""
     app = Flask(__name__, template_folder=str(TEMPLATES_DIR))
+    app.config["TEMPLATES_AUTO_RELOAD"] = True
     engine = mutation_engine or MutationEngine(initial_seed=1000)
     logger = session_logger or SessionLogger()
 

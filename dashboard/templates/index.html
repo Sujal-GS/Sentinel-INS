@@ -1,30 +1,36 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="dark">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SENTINEL SOC Command Center | Closed-Loop Autonomous Defense</title>
-    <!-- Tailwind CSS -->
+    <title>SENTINEL — SOC Command Center</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
     <script>
         tailwind.config = {
+            darkMode: 'class',
             theme: {
                 extend: {
                     fontFamily: {
-                        sans: ['Inter', 'sans-serif'],
-                        mono: ['JetBrains Mono', 'monospace'],
+                        sans: ['Geist', 'Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+                        mono: ['Geist Mono', 'JetBrains Mono', 'ui-monospace', 'monospace'],
                     },
                     colors: {
-                        soc: {
-                            base: '#080c14',
-                            card: '#0f172a',
-                            border: '#1e293b',
-                            accent: '#38bdf8',
-                            emerald: '#10b981',
-                            rose: '#f43f5e',
-                            amber: '#f59e0b',
-                            purple: '#a855f7',
+                        geist: {
+                            bg: '#000000',
+                            surface: '#0a0a0a',
+                            elevated: '#111111',
+                            border: '#262626',
+                            borderHover: '#404040',
+                            text: '#ededed',
+                            muted: '#a1a1aa',
+                            subtle: '#71717a',
+                            blue: '#0070f3',
+                            cyan: '#50e3c2',
+                            red: '#ee0000',
+                            amber: '#f5a623',
                         }
                     }
                 }
@@ -32,515 +38,565 @@
         }
     </script>
     <style>
-        body { font-family: 'Inter', sans-serif; background-color: #080c14; }
-        pre, code, .font-mono { font-family: 'JetBrains Mono', monospace; }
-        
-        /* Pulse & Glow Effects */
-        .glow-blue { box-shadow: 0 0 20px -5px rgba(56, 189, 248, 0.35); }
-        .glow-rose { box-shadow: 0 0 20px -5px rgba(244, 63, 94, 0.4); }
-        .glow-emerald { box-shadow: 0 0 20px -5px rgba(16, 185, 129, 0.35); }
-        
-        /* Topology Animation */
+        html, body {
+            background-color: #000000;
+            color: #ededed;
+            font-family: 'Geist', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            overflow-x: clip;
+        }
+        pre, code, .font-mono {
+            font-family: 'Geist Mono', 'JetBrains Mono', ui-monospace, monospace;
+        }
+        .tabular-nums {
+            font-variant-numeric: tabular-nums;
+        }
+        /* Subtle Vercel-style dot matrix background for topology */
+        .liquid-glass-nav {
+            background: linear-gradient(180deg, rgba(24, 24, 28, 0.58) 0%, rgba(10, 10, 14, 0.46) 100%);
+            backdrop-filter: blur(14px) saturate(180%);
+            -webkit-backdrop-filter: blur(14px) saturate(180%);
+            box-shadow:
+                inset 0 -1px 0 0 rgba(255, 255, 255, 0.09),
+                inset 0 1px 0 0 rgba(255, 255, 255, 0.06),
+                0 12px 32px -8px rgba(0, 0, 0, 0.75);
+        }
+        .bg-dot-grid {
+            background-image: radial-gradient(#262626 1px, transparent 1px);
+            background-size: 20px 20px;
+        }
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translate3d(0, 12px, 0); }
+            to { opacity: 1; transform: translate3d(0, 0, 0); }
+        }
+        .animate-enter { opacity: 0; animation: fadeUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+        .delay-100 { animation-delay: 60ms; }
+        .delay-200 { animation-delay: 120ms; }
+        .delay-300 { animation-delay: 180ms; }
+        .reveal {
+            opacity: 0;
+            transform: translate3d(0, 12px, 0);
+            transition: opacity 0.5s cubic-bezier(0.16, 1, 0.3, 1), transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .reveal.is-visible {
+            opacity: 1;
+            transform: translate3d(0, 0, 0);
+        }
         @keyframes dash {
-            to { stroke-dashoffset: -40; }
+            to { stroke-dashoffset: -24; }
         }
         .flow-line {
-            stroke-dasharray: 6, 6;
-            animation: dash 1.5s linear infinite;
+            stroke-dasharray: 4, 4;
+            animation: dash 1.2s linear infinite;
         }
         .flow-line-reverse {
-            stroke-dasharray: 6, 6;
-            animation: dash 1.5s linear infinite reverse;
+            stroke-dasharray: 4, 4;
+            animation: dash 1.2s linear infinite reverse;
         }
+        /* Custom subtle scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #000000; }
+        ::-webkit-scrollbar-thumb { background: #262626; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #404040; }
     </style>
 </head>
-<body class="text-slate-100 min-h-screen flex flex-col antialiased selection:bg-sky-500 selection:text-white">
+<body class="min-h-screen flex flex-col selection:bg-white selection:text-black">
 
-    <!-- Top Command Navigation -->
-    <header class="bg-slate-950/90 border-b border-slate-800/80 backdrop-blur-md sticky top-0 z-50">
-        <div class="max-w-[1700px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-            <div class="flex items-center space-x-4">
-                <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-sky-500 via-indigo-600 to-purple-600 flex items-center justify-center text-white shadow-lg shadow-sky-500/20 font-mono font-bold text-lg">
-                    S
-                </div>
-                <div>
-                    <div class="flex items-center space-x-2">
-                        <span class="font-extrabold tracking-tight text-white text-lg">SENTINEL</span>
-                        <span class="text-xs px-2 py-0.5 rounded-full bg-sky-500/10 text-sky-400 border border-sky-500/20 font-mono font-semibold">SOC v2.4</span>
-                    </div>
-                    <div class="text-[11px] text-slate-400 font-mono">Autonomous Closed-Loop Cyber Deception & Active Interception</div>
+    <!-- Sticky Liquid Glass Navbar -->
+    <header class="sticky top-0 z-50 mx-auto w-full max-w-[1440px] rounded-b-2xl liquid-glass-nav">
+        <div class="px-5 sm:px-7 h-14 flex items-center justify-between">
+            <!-- Left: Logo + Breadcrumb -->
+            <div class="flex items-center space-x-3">
+                <a href="/" class="flex items-center space-x-2.5 hover:opacity-80 transition-opacity">
+                    <!-- SENTINEL Geometric Shield Mark -->
+                    <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <path d="M12 2L20.5 6.5V13.5C20.5 18.2 16.8 21.5 12 22.5C7.2 21.5 3.5 18.2 3.5 13.5V6.5L12 2Z" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/>
+                        <path d="M12 7L16.5 9.5V14.5L12 17L7.5 14.5V9.5L12 7Z" fill="currentColor"/>
+                        <circle cx="12" cy="12" r="1.5" fill="#000000"/>
+                    </svg>
+                    <span class="font-semibold tracking-tight text-sm text-white">SENTINEL</span>
+                </a>
+                <span class="text-[#333333] text-lg font-light select-none">/</span>
+                <div class="flex items-center space-x-2">
+                    <span class="text-sm text-[#a1a1aa] font-medium">soc-command-center</span>
+                    <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-mono bg-[#111111] text-[#a1a1aa] border border-[#262626]">
+                        v2.4
+                    </span>
                 </div>
             </div>
 
-            <!-- Global Status Pills -->
-            <div class="flex items-center space-x-4">
-                <div class="hidden md:flex items-center space-x-2 px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-xs">
-                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                    <span class="text-slate-300">Defense Loop:</span>
-                    <span class="text-emerald-400 font-semibold font-mono">ACTIVE (ENFORCING)</span>
+            <!-- Right: Status & Actions -->
+            <div class="flex items-center space-x-3">
+                <div class="hidden md:flex items-center space-x-2 px-2.5 py-1 rounded-md border border-[#262626] bg-[#0a0a0a] text-xs">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                    <span class="text-[#a1a1aa]">Loop</span>
+                    <span class="text-white font-mono text-[11px]">ACTIVE</span>
                 </div>
 
-                <div class="hidden lg:flex items-center space-x-2 px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-xs">
-                    <span class="text-slate-400">Control Cryptography:</span>
-                    <span class="text-purple-400 font-semibold font-mono">NIST FIPS 203 (ML-KEM-768)</span>
+                {% if current_user %}
+                <div class="hidden lg:flex items-center space-x-2 px-2.5 py-1 rounded-md border border-[#262626] bg-[#0a0a0a] text-xs">
+                    <span class="text-[#71717a]">Operator</span>
+                    <span class="text-[#ededed] font-mono text-[11px]">{{ current_user.name }}</span>
                 </div>
+                {% endif %}
 
-                <a href="http://127.0.0.1:5000" target="_blank" class="inline-flex items-center px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600/20 text-indigo-300 hover:bg-indigo-600/30 border border-indigo-500/30 transition-all">
-                    <span>Open Decoy Honeynet</span>
-                    <svg class="w-3.5 h-3.5 ml-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path></svg>
+                <a href="{{ honeynet_url or 'http://127.0.0.1:5000' }}" target="_blank"
+                   class="inline-flex items-center px-3 py-1.5 rounded-md text-xs font-medium bg-white text-black hover:bg-[#e5e5e5] transition-colors">
+                    <span>Open Honeynet</span>
+                    <svg class="w-3.5 h-3.5 ml-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 17L17 7M17 7H7M17 7v10"></path>
+                    </svg>
+                </a>
+
+                <a href="/logout"
+                   class="inline-flex items-center px-2.5 py-1.5 rounded-md text-xs font-medium bg-[#0a0a0a] text-[#a1a1aa] hover:text-white border border-[#262626] hover:border-[#404040] transition-colors">
+                    Sign Out
                 </a>
             </div>
         </div>
     </header>
 
-    <!-- Main Workspace Container -->
-    <main class="flex-1 max-w-[1700px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+    <!-- Main Workspace -->
+    <main class="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-8 space-y-6">
 
-        <!-- Top Metric KPI Bar -->
-        <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
-            <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-4 shadow-lg backdrop-blur-sm">
-                <div class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Decoy Generation</div>
-                <div class="mt-1 flex items-baseline justify-between">
-                    <span id="kpi-generation" class="text-2xl font-extrabold text-white font-mono">Gen 0</span>
-                    <span id="kpi-seed" class="text-xs text-sky-400 font-mono">Seed 1000</span>
-                </div>
-                <div class="mt-2 text-[10px] text-slate-500">Dynamic Surface Gated</div>
+        <!-- Page Title Row -->
+        <div class="animate-enter flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2">
+            <div>
+                <h1 class="text-2xl font-semibold tracking-tight text-white">Autonomous Defense Overview</h1>
+                <p class="text-sm text-[#a1a1aa] mt-1">Closed-loop deception, Snort + GBDT interception, PQC control channel, and kernel netfilter.</p>
             </div>
-
-            <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-4 shadow-lg backdrop-blur-sm">
-                <div class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Active Firewall Drops</div>
-                <div class="mt-1 flex items-baseline justify-between">
-                    <span id="kpi-rules-count" class="text-2xl font-extrabold text-rose-400 font-mono">0</span>
-                    <span class="text-xs text-rose-500/80 font-mono">Kernel Drops</span>
-                </div>
-                <div class="mt-2 text-[10px] text-slate-500">Safelist: 127.0.0.1 Immune</div>
-            </div>
-
-            <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-4 shadow-lg backdrop-blur-sm">
-                <div class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Response Latency</div>
-                <div class="mt-1 flex items-baseline justify-between">
-                    <span id="kpi-latency" class="text-2xl font-extrabold text-emerald-400 font-mono">3.8 ms</span>
-                    <span class="text-xs text-emerald-500/80 font-mono">5-Hop Loop</span>
-                </div>
-                <div class="mt-2 text-[10px] text-slate-500">From Ingestion to Kernel Block</div>
-            </div>
-
-            <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-4 shadow-lg backdrop-blur-sm">
-                <div class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Detection Precision</div>
-                <div class="mt-1 flex items-baseline justify-between">
-                    <span class="text-2xl font-extrabold text-sky-400 font-mono">100.0%</span>
-                    <span class="text-xs text-sky-500 font-mono">F1 = 1.0</span>
-                </div>
-                <div class="mt-2 text-[10px] text-slate-500">Snort + GBDT Ensemble</div>
-            </div>
-
-            <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-4 shadow-lg backdrop-blur-sm">
-                <div class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">False Alarm Rate</div>
-                <div class="mt-1 flex items-baseline justify-between">
-                    <span class="text-2xl font-extrabold text-emerald-400 font-mono">0.0%</span>
-                    <span class="text-xs text-emerald-500 font-mono">FPR = 0.00</span>
-                </div>
-                <div class="mt-2 text-[10px] text-slate-500">Zero False Positive Guarantee</div>
-            </div>
-
-            <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-4 shadow-lg backdrop-blur-sm">
-                <div class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Control Security</div>
-                <div class="mt-1 flex items-baseline justify-between">
-                    <span class="text-xl font-extrabold text-purple-400 font-mono">AES-GCM</span>
-                    <span class="text-xs text-purple-300 font-mono">256-bit</span>
-                </div>
-                <div class="mt-2 text-[10px] text-slate-500">AEAD Authenticated Channel</div>
+            <div class="flex items-center space-x-2.5">
+                <button onclick="mutateNow()"
+                        class="inline-flex items-center px-3 py-1.5 rounded-md text-xs font-medium bg-[#0a0a0a] hover:bg-[#171717] text-[#ededed] border border-[#262626] hover:border-[#404040] transition-colors">
+                    <svg class="w-3.5 h-3.5 mr-1.5 text-[#a1a1aa]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+                    </svg>
+                    Mutate Surface
+                </button>
+                <button onclick="flushFirewall()"
+                        class="inline-flex items-center px-3 py-1.5 rounded-md text-xs font-medium bg-[#0a0a0a] hover:bg-red-950/30 text-red-400 border border-[#262626] hover:border-red-900/60 transition-colors">
+                    <svg class="w-3.5 h-3.5 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                    </svg>
+                    Flush Rules
+                </button>
             </div>
         </div>
 
-        <!-- Interactive Attack Simulation Console -->
-        <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 shadow-2xl backdrop-blur-md">
-            <div class="flex flex-col md:flex-row md:items-center justify-between pb-4 border-b border-slate-800/80 gap-3">
+        <!-- Bento KPI Grid (Vercel 1px Hairline Grid) -->
+        <div class="animate-enter delay-100 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 border border-[#262626] rounded-lg overflow-hidden bg-[#262626] gap-px">
+            <div class="bg-[#0a0a0a] p-4 flex flex-col justify-between">
+                <div class="text-xs text-[#a1a1aa] font-medium">Decoy Generation</div>
+                <div class="mt-2 flex items-baseline justify-between">
+                    <span id="kpi-generation" class="text-xl font-semibold text-white font-mono tabular-nums tracking-tight">Gen 0</span>
+                    <span id="kpi-seed" class="text-[11px] text-[#71717a] font-mono tabular-nums">Seed 1000</span>
+                </div>
+                <div class="mt-2 text-[11px] text-[#71717a]">Dynamic surface gated</div>
+            </div>
+
+            <div class="bg-[#0a0a0a] p-4 flex flex-col justify-between">
+                <div class="text-xs text-[#a1a1aa] font-medium">Firewall Drops</div>
+                <div class="mt-2 flex items-baseline justify-between">
+                    <span id="kpi-rules-count" class="text-xl font-semibold text-white font-mono tabular-nums tracking-tight">0</span>
+                    <span class="text-[11px] text-red-400 font-mono">nftables</span>
+                </div>
+                <div class="mt-2 text-[11px] text-[#71717a]">127.0.0.1 safelisted</div>
+            </div>
+
+            <div class="bg-[#0a0a0a] p-4 flex flex-col justify-between">
+                <div class="text-xs text-[#a1a1aa] font-medium">Response Latency</div>
+                <div class="mt-2 flex items-baseline justify-between">
+                    <span id="kpi-latency" class="text-xl font-semibold text-white font-mono tabular-nums tracking-tight">3.80 ms</span>
+                    <span class="text-[11px] text-emerald-400 font-mono">5-hop</span>
+                </div>
+                <div class="mt-2 text-[11px] text-[#71717a]">Ingestion to enforcement</div>
+            </div>
+
+            <div class="bg-[#0a0a0a] p-4 flex flex-col justify-between">
+                <div class="text-xs text-[#a1a1aa] font-medium">Detection Precision</div>
+                <div class="mt-2 flex items-baseline justify-between">
+                    <span class="text-xl font-semibold text-white font-mono tabular-nums tracking-tight">100.0%</span>
+                    <span class="text-[11px] text-[#71717a] font-mono">F1 1.0</span>
+                </div>
+                <div class="mt-2 text-[11px] text-[#71717a]">Snort + GBDT ensemble</div>
+            </div>
+
+            <div class="bg-[#0a0a0a] p-4 flex flex-col justify-between">
+                <div class="text-xs text-[#a1a1aa] font-medium">False Alarm Rate</div>
+                <div class="mt-2 flex items-baseline justify-between">
+                    <span class="text-xl font-semibold text-white font-mono tabular-nums tracking-tight">0.0%</span>
+                    <span class="text-[11px] text-emerald-400 font-mono">FPR 0.00</span>
+                </div>
+                <div class="mt-2 text-[11px] text-[#71717a]">Benign traffic pass-through</div>
+            </div>
+
+            <div class="bg-[#0a0a0a] p-4 flex flex-col justify-between">
+                <div class="text-xs text-[#a1a1aa] font-medium">Control Channel</div>
+                <div class="mt-2 flex items-baseline justify-between">
+                    <span class="text-xl font-semibold text-white font-mono tracking-tight">AES-GCM</span>
+                    <span class="text-[11px] text-[#71717a] font-mono">256-bit</span>
+                </div>
+                <div class="mt-2 text-[11px] text-[#71717a]">AEAD + ML-KEM-768</div>
+            </div>
+        </div>
+
+        <!-- Attack Simulator Console -->
+        <section class="animate-enter delay-200 border border-[#262626] rounded-lg bg-[#0a0a0a]">
+            <div class="px-5 py-4 border-b border-[#262626] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div>
-                    <h2 class="text-base font-bold text-white flex items-center">
-                        <svg class="w-5 h-5 mr-2 text-rose-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
-                        Multi-Vector Closed-Loop Attack Simulator
-                    </h2>
-                    <p class="text-xs text-slate-400 mt-0.5">Click any attack vector to inject malicious or benign traffic and watch the automated defense fire in real-time.</p>
+                    <h2 class="text-sm font-medium text-white">Attack Simulator</h2>
+                    <p class="text-xs text-[#71717a] mt-0.5">Dispatch test vectors through the closed-loop pipeline to observe detection, PQC signing, and kernel containment.</p>
                 </div>
-                <div class="flex items-center space-x-2">
-                    <button onclick="mutateNow()" class="inline-flex items-center px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition-colors">
-                        <svg class="w-3.5 h-3.5 mr-1.5 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
-                        Force Decoy Mutation
+                <span class="text-[11px] font-mono text-[#71717a]">POST /api/simulate_attack</span>
+            </div>
+
+            <div class="p-5">
+                <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-7 gap-2.5">
+                    <button onclick="simulate('sqli')"
+                            class="group flex flex-col items-start p-3 rounded-md bg-black border border-[#262626] hover:border-[#525252] hover:bg-[#111111] transition-all text-left">
+                        <div class="flex items-center space-x-1.5">
+                            <span class="w-1.5 h-1.5 rounded-full bg-red-500"></span>
+                            <span class="text-xs font-medium text-white">SQL Injection</span>
+                        </div>
+                        <span class="text-[11px] text-[#71717a] font-mono mt-1.5">UNION SELECT</span>
                     </button>
-                    <button onclick="flushFirewall()" class="inline-flex items-center px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-rose-950/40 hover:bg-rose-900/60 text-rose-300 border border-rose-800/60 transition-colors">
-                        <svg class="w-3.5 h-3.5 mr-1.5 text-rose-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
-                        Flush All Firewall Rules
+
+                    <button onclick="simulate('xss')"
+                            class="group flex flex-col items-start p-3 rounded-md bg-black border border-[#262626] hover:border-[#525252] hover:bg-[#111111] transition-all text-left">
+                        <div class="flex items-center space-x-1.5">
+                            <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+                            <span class="text-xs font-medium text-white">Stored XSS</span>
+                        </div>
+                        <span class="text-[11px] text-[#71717a] font-mono mt-1.5">&lt;script&gt;</span>
+                    </button>
+
+                    <button onclick="simulate('lfi')"
+                            class="group flex flex-col items-start p-3 rounded-md bg-black border border-[#262626] hover:border-[#525252] hover:bg-[#111111] transition-all text-left">
+                        <div class="flex items-center space-x-1.5">
+                            <span class="w-1.5 h-1.5 rounded-full bg-blue-500"></span>
+                            <span class="text-xs font-medium text-white">Path Traversal</span>
+                        </div>
+                        <span class="text-[11px] text-[#71717a] font-mono mt-1.5">/etc/passwd</span>
+                    </button>
+
+                    <button onclick="simulate('csrf')"
+                            class="group flex flex-col items-start p-3 rounded-md bg-black border border-[#262626] hover:border-[#525252] hover:bg-[#111111] transition-all text-left">
+                        <div class="flex items-center space-x-1.5">
+                            <span class="w-1.5 h-1.5 rounded-full bg-pink-500"></span>
+                            <span class="text-xs font-medium text-white">CSRF Forge</span>
+                        </div>
+                        <span class="text-[11px] text-[#71717a] font-mono mt-1.5">bad referer</span>
+                    </button>
+
+                    <button onclick="simulate('scan')"
+                            class="group flex flex-col items-start p-3 rounded-md bg-black border border-[#262626] hover:border-[#525252] hover:bg-[#111111] transition-all text-left">
+                        <div class="flex items-center space-x-1.5">
+                            <span class="w-1.5 h-1.5 rounded-full bg-orange-500"></span>
+                            <span class="text-xs font-medium text-white">Scanner Burst</span>
+                        </div>
+                        <span class="text-[11px] text-[#71717a] font-mono mt-1.5">sqlmap probe</span>
+                    </button>
+
+                    <button onclick="simulate('benign')"
+                            class="group flex flex-col items-start p-3 rounded-md bg-black border border-[#262626] hover:border-[#525252] hover:bg-[#111111] transition-all text-left">
+                        <div class="flex items-center space-x-1.5">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                            <span class="text-xs font-medium text-white">Benign Query</span>
+                        </div>
+                        <span class="text-[11px] text-[#71717a] font-mono mt-1.5">clean traffic</span>
+                    </button>
+
+                    <button onclick="simulate('tamper')"
+                            class="group flex flex-col items-start p-3 rounded-md bg-black border border-[#262626] hover:border-[#525252] hover:bg-[#111111] transition-all text-left">
+                        <div class="flex items-center space-x-1.5">
+                            <span class="w-1.5 h-1.5 rounded-full bg-violet-500"></span>
+                            <span class="text-xs font-medium text-white">PKI Tamper</span>
+                        </div>
+                        <span class="text-[11px] text-[#71717a] font-mono mt-1.5">AEAD bit-flip</span>
                     </button>
                 </div>
+
+                <!-- Live Simulation Feedback Banner -->
+                <div id="sim-feedback" class="mt-4 hidden p-3 rounded-md border text-xs font-mono"></div>
             </div>
+        </section>
 
-            <!-- Vector Buttons -->
-            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-7 gap-3 mt-4">
-                <button onclick="simulate('sqli')" class="flex flex-col items-start p-3 rounded-xl bg-slate-950/60 hover:bg-rose-950/30 border border-slate-800 hover:border-rose-700/60 transition-all text-left group">
-                    <span class="text-xs font-bold text-rose-400 group-hover:text-rose-300 flex items-center">
-                        <span class="w-2 h-2 rounded-full bg-rose-500 mr-1.5"></span> SQL Injection
-                    </span>
-                    <span class="text-[10px] text-slate-400 mt-1">UNION SELECT Probe</span>
-                </button>
-
-                <button onclick="simulate('xss')" class="flex flex-col items-start p-3 rounded-xl bg-slate-950/60 hover:bg-amber-950/30 border border-slate-800 hover:border-amber-700/60 transition-all text-left group">
-                    <span class="text-xs font-bold text-amber-400 group-hover:text-amber-300 flex items-center">
-                        <span class="w-2 h-2 rounded-full bg-amber-500 mr-1.5"></span> Stored XSS
-                    </span>
-                    <span class="text-[10px] text-slate-400 mt-1">&lt;script&gt; payload</span>
-                </button>
-
-                <button onclick="simulate('lfi')" class="flex flex-col items-start p-3 rounded-xl bg-slate-950/60 hover:bg-indigo-950/30 border border-slate-800 hover:border-indigo-700/60 transition-all text-left group">
-                    <span class="text-xs font-bold text-indigo-400 group-hover:text-indigo-300 flex items-center">
-                        <span class="w-2 h-2 rounded-full bg-indigo-500 mr-1.5"></span> Path Traversal
-                    </span>
-                    <span class="text-[10px] text-slate-400 mt-1">/etc/passwd LFI</span>
-                </button>
-
-                <button onclick="simulate('csrf')" class="flex flex-col items-start p-3 rounded-xl bg-slate-950/60 hover:bg-pink-950/30 border border-slate-800 hover:border-pink-700/60 transition-all text-left group">
-                    <span class="text-xs font-bold text-pink-400 group-hover:text-pink-300 flex items-center">
-                        <span class="w-2 h-2 rounded-full bg-pink-500 mr-1.5"></span> CSRF Forge
-                    </span>
-                    <span class="text-[10px] text-slate-400 mt-1">Untrusted Referer</span>
-                </button>
-
-                <button onclick="simulate('scan')" class="flex flex-col items-start p-3 rounded-xl bg-slate-950/60 hover:bg-orange-950/30 border border-slate-800 hover:border-orange-700/60 transition-all text-left group">
-                    <span class="text-xs font-bold text-orange-400 group-hover:text-orange-300 flex items-center">
-                        <span class="w-2 h-2 rounded-full bg-orange-500 mr-1.5"></span> Scanner Burst
-                    </span>
-                    <span class="text-[10px] text-slate-400 mt-1">sqlmap Recon Probe</span>
-                </button>
-
-                <button onclick="simulate('benign')" class="flex flex-col items-start p-3 rounded-xl bg-slate-950/60 hover:bg-emerald-950/30 border border-slate-800 hover:border-emerald-700/60 transition-all text-left group">
-                    <span class="text-xs font-bold text-emerald-400 group-hover:text-emerald-300 flex items-center">
-                        <span class="w-2 h-2 rounded-full bg-emerald-500 mr-1.5"></span> Benign Query
-                    </span>
-                    <span class="text-[10px] text-slate-400 mt-1">Legitimate Search</span>
-                </button>
-
-                <button onclick="simulate('tamper')" class="flex flex-col items-start p-3 rounded-xl bg-slate-950/60 hover:bg-purple-950/30 border border-slate-800 hover:border-purple-700/60 transition-all text-left group">
-                    <span class="text-xs font-bold text-purple-400 group-hover:text-purple-300 flex items-center">
-                        <span class="w-2 h-2 rounded-full bg-purple-500 mr-1.5"></span> PKI Tamper
-                    </span>
-                    <span class="text-[10px] text-slate-400 mt-1">AEAD Bit-Flip Rejection</span>
-                </button>
-            </div>
-
-            <!-- Attack Simulator Live Feedback Banner -->
-            <div id="sim-feedback" class="mt-4 hidden p-3.5 rounded-xl border text-xs font-mono transition-all">
-                <!-- Dynamically populated -->
-            </div>
-        </div>
-
-        <!-- Closed-Loop Topology Map Visualization (SVG Animated) -->
-        <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-6 shadow-2xl backdrop-blur-md">
-            <div class="flex items-center justify-between mb-4 border-b border-slate-800 pb-3">
-                <div class="flex items-center space-x-2">
-                    <span class="w-2.5 h-2.5 rounded-full bg-sky-400 animate-ping"></span>
-                    <h3 class="text-sm font-bold text-white uppercase tracking-wider">Live Closed-Loop Topology & Cryptographic Flow</h3>
-                </div>
-                <div class="flex items-center space-x-4 text-xs font-mono text-slate-400">
-                    <span class="flex items-center"><span class="w-2 h-2 rounded-full bg-rose-500 mr-1.5"></span> Ingress Exploit</span>
-                    <span class="flex items-center"><span class="w-2 h-2 rounded-full bg-sky-400 mr-1.5"></span> Interception</span>
-                    <span class="flex items-center"><span class="w-2 h-2 rounded-full bg-purple-400 mr-1.5"></span> Encrypted Channel</span>
-                    <span class="flex items-center"><span class="w-2 h-2 rounded-full bg-emerald-400 mr-1.5"></span> MTD Feedback</span>
+        <!-- Topology Architecture Pipeline (Minimalist Vercel Blueprint) -->
+        <section class="animate-enter delay-300 border border-[#262626] rounded-lg bg-[#0a0a0a] overflow-hidden">
+            <div class="px-5 py-3.5 border-b border-[#262626] flex flex-wrap items-center justify-between gap-2">
+                <h2 class="text-sm font-medium text-white">Closed-Loop Architecture</h2>
+                <div class="flex items-center space-x-4 text-[11px] font-mono text-[#71717a]">
+                    <span class="flex items-center"><span class="w-1.5 h-1.5 rounded-full bg-[#0070f3] mr-1.5"></span>Forward Telemetry</span>
+                    <span class="flex items-center"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500 mr-1.5"></span>Kernel Block</span>
+                    <span class="flex items-center"><span class="w-1.5 h-1.5 rounded-full bg-[#a1a1aa] mr-1.5"></span>MTD Mutation</span>
                 </div>
             </div>
 
-            <div class="relative overflow-x-auto">
-                <svg viewBox="0 0 1200 240" class="w-full min-w-[900px] h-auto select-none">
-                    <defs>
-                        <linearGradient id="grad-attacker" x1="0%" y1="0%" x2="100%" y2="100%">
-                            <stop offset="0%" stop-color="#ef4444" stop-opacity="0.2"/>
-                            <stop offset="100%" stop-color="#991b1b" stop-opacity="0.4"/>
-                        </linearGradient>
-                        <linearGradient id="grad-honeynet" x1="0%" y1="0%" x2="100%" y2="100%">
-                            <stop offset="0%" stop-color="#0284c7" stop-opacity="0.2"/>
-                            <stop offset="100%" stop-color="#075985" stop-opacity="0.4"/>
-                        </linearGradient>
-                        <linearGradient id="grad-ids" x1="0%" y1="0%" x2="100%" y2="100%">
-                            <stop offset="0%" stop-color="#6366f1" stop-opacity="0.2"/>
-                            <stop offset="100%" stop-color="#4338ca" stop-opacity="0.4"/>
-                        </linearGradient>
-                        <linearGradient id="grad-pki" x1="0%" y1="0%" x2="100%" y2="100%">
-                            <stop offset="0%" stop-color="#a855f7" stop-opacity="0.2"/>
-                            <stop offset="100%" stop-color="#7e22ce" stop-opacity="0.4"/>
-                        </linearGradient>
-                        <linearGradient id="grad-response" x1="0%" y1="0%" x2="100%" y2="100%">
-                            <stop offset="0%" stop-color="#f59e0b" stop-opacity="0.2"/>
-                            <stop offset="100%" stop-color="#b45309" stop-opacity="0.4"/>
-                        </linearGradient>
-                        <linearGradient id="grad-firewall" x1="0%" y1="0%" x2="100%" y2="100%">
-                            <stop offset="0%" stop-color="#10b981" stop-opacity="0.2"/>
-                            <stop offset="100%" stop-color="#047857" stop-opacity="0.4"/>
-                        </linearGradient>
-                    </defs>
+            <div class="p-5 bg-dot-grid bg-black overflow-x-auto">
+                <svg viewBox="0 0 1180 225" class="w-full min-w-[880px] h-auto select-none">
+                    <!-- Forward Connections -->
+                    <line x1="170" y1="80" x2="250" y2="80" stroke="#404040" stroke-width="1.5" class="flow-line" />
+                    <line x1="420" y1="80" x2="495" y2="80" stroke="#0070f3" stroke-width="1.5" class="flow-line" />
+                    <line x1="665" y1="80" x2="740" y2="80" stroke="#0070f3" stroke-width="1.5" class="flow-line" />
+                    <line x1="910" y1="80" x2="985" y2="80" stroke="#0070f3" stroke-width="1.5" class="flow-line" />
 
-                    <!-- Connection Lines -->
-                    <!-- Attacker -> Honeynet -->
-                    <line x1="160" y1="90" x2="260" y2="90" stroke="#f43f5e" stroke-width="2.5" class="flow-line" />
-                    <!-- Honeynet -> IDS -->
-                    <line x1="420" y1="90" x2="500" y2="90" stroke="#38bdf8" stroke-width="2.5" class="flow-line" />
-                    <!-- IDS -> PKI Control Channel -->
-                    <line x1="660" y1="90" x2="740" y2="90" stroke="#a855f7" stroke-width="2.5" class="flow-line" />
-                    <!-- PKI -> Response Engine -->
-                    <line x1="900" y1="90" x2="980" y2="90" stroke="#f59e0b" stroke-width="2.5" class="flow-line" />
+                    <!-- Feedback Paths -->
+                    <path d="M 1070 130 L 1070 190 L 110 190 L 110 130" fill="none" stroke="#10b981" stroke-width="1.25" class="flow-line" />
+                    <path d="M 1035 130 L 1035 162 L 335 162 L 335 130" fill="none" stroke="#71717a" stroke-width="1.25" class="flow-line-reverse" />
 
-                    <!-- Feedback Loops -->
-                    <!-- Response Engine -> Firewall -->
-                    <path d="M 1060 140 L 1060 190 L 180 190 L 180 140" fill="none" stroke="#10b981" stroke-width="2" class="flow-line" />
-                    <!-- Response Engine -> Honeynet (Mutate) -->
-                    <path d="M 1030 140 L 1030 160 L 340 160 L 340 140" fill="none" stroke="#a855f7" stroke-width="2" class="flow-line-reverse" />
+                    <!-- Feedback Labels -->
+                    <rect x="445" y="180" width="290" height="18" rx="4" fill="#000000" stroke="#262626" />
+                    <text x="590" y="192" fill="#10b981" font-size="10" font-family="Geist Mono, monospace" text-anchor="middle">FEEDBACK: Kernel Netfilter Drop (nftables)</text>
 
-                    <!-- Loop Labels -->
-                    <text x="600" y="210" fill="#10b981" font-size="11" font-family="JetBrains Mono" text-anchor="middle" font-weight="bold">FEEDBACK 1: Autonomous Firewall Kernel Actuation (nftables / iptables drop)</text>
-                    <text x="600" y="155" fill="#a855f7" font-size="11" font-family="JetBrains Mono" text-anchor="middle" font-weight="bold">FEEDBACK 2: MutateCmd Decoy Reconfiguration (New Seed + Gated Surface Shift)</text>
+                    <rect x="520" y="152" width="280" height="18" rx="4" fill="#000000" stroke="#262626" />
+                    <text x="660" y="164" fill="#a1a1aa" font-size="10" font-family="Geist Mono, monospace" text-anchor="middle">FEEDBACK: MutateCmd Surface Shift</text>
 
                     <!-- Node 1: Attacker -->
-                    <g transform="translate(40, 40)">
-                        <rect width="120" height="100" rx="12" fill="url(#grad-attacker)" stroke="#ef4444" stroke-width="1.5" />
-                        <text x="60" y="32" fill="#fca5a5" font-size="12" font-family="Inter" font-weight="bold" text-anchor="middle">ATTACKER</text>
-                        <text x="60" y="52" fill="#ffffff" font-size="11" font-family="JetBrains Mono" text-anchor="middle">172.28.1.100</text>
-                        <text x="60" y="72" fill="#94a3b8" font-size="9" font-family="JetBrains Mono" text-anchor="middle">Scapy / Probes</text>
-                        <circle cx="60" cy="88" r="4" fill="#ef4444" />
+                    <g transform="translate(30, 30)">
+                        <rect width="140" height="100" rx="8" fill="#0a0a0a" stroke="#262626" stroke-width="1" />
+                        <circle cx="18" cy="20" r="3" fill="#ef4444" />
+                        <text x="28" y="24" fill="#a1a1aa" font-size="10" font-family="Geist Mono, monospace" font-weight="600">INGRESS</text>
+                        <text x="14" y="48" fill="#ffffff" font-size="12" font-family="Geist, sans-serif" font-weight="600">Attacker Probe</text>
+                        <text x="14" y="68" fill="#71717a" font-size="10" font-family="Geist Mono, monospace">172.28.1.100</text>
+                        <text x="14" y="85" fill="#525252" font-size="10" font-family="Geist Mono, monospace">HTTP / TCP</text>
                     </g>
 
                     <!-- Node 2: Adaptive Honeynet -->
-                    <g transform="translate(260, 40)">
-                        <rect width="160" height="100" rx="12" fill="url(#grad-honeynet)" stroke="#0284c7" stroke-width="1.5" />
-                        <text x="80" y="30" fill="#7dd3fc" font-size="12" font-family="Inter" font-weight="bold" text-anchor="middle">ADAPTIVE HONEYNET</text>
-                        <text x="80" y="50" fill="#ffffff" font-size="11" font-family="Inter" font-weight="600" text-anchor="middle">Nexus Core Decoy</text>
-                        <text x="80" y="70" fill="#94a3b8" font-size="9" font-family="JetBrains Mono" text-anchor="middle">Vulnerable Surfaces</text>
-                        <text x="80" y="86" fill="#38bdf8" font-size="9" font-family="JetBrains Mono" text-anchor="middle" id="topo-gen-label">Gen 0 (Seed 1000)</text>
+                    <g transform="translate(250, 30)">
+                        <rect width="170" height="100" rx="8" fill="#0a0a0a" stroke="#262626" stroke-width="1" />
+                        <circle cx="18" cy="20" r="3" fill="#0070f3" />
+                        <text x="28" y="24" fill="#a1a1aa" font-size="10" font-family="Geist Mono, monospace" font-weight="600">LABYRINTH</text>
+                        <text x="14" y="48" fill="#ffffff" font-size="12" font-family="Geist, sans-serif" font-weight="600">Nexus Core Decoy</text>
+                        <text x="14" y="68" fill="#71717a" font-size="10" font-family="Geist Mono, monospace">MTD Gated Routes</text>
+                        <text x="14" y="85" fill="#ededed" font-size="10" font-family="Geist Mono, monospace" id="topo-gen-label">Gen 0 (Seed 1000)</text>
                     </g>
 
-                    <!-- Node 3: IDS & ML Detector -->
-                    <g transform="translate(500, 40)">
-                        <rect width="160" height="100" rx="12" fill="url(#grad-ids)" stroke="#6366f1" stroke-width="1.5" />
-                        <text x="80" y="30" fill="#c7d2fe" font-size="12" font-family="Inter" font-weight="bold" text-anchor="middle">INTERCEPTION IDS</text>
-                        <text x="80" y="50" fill="#ffffff" font-size="11" font-family="Inter" font-weight="600" text-anchor="middle">Snort 2.9 + GBDT Scorer</text>
-                        <text x="80" y="70" fill="#94a3b8" font-size="9" font-family="JetBrains Mono" text-anchor="middle">Shannon Entropy: H(X)</text>
-                        <text x="80" y="86" fill="#10b981" font-size="9" font-family="JetBrains Mono" text-anchor="middle">F1 = 1.00 (FPR 0.0%)</text>
+                    <!-- Node 3: IDS & ML -->
+                    <g transform="translate(495, 30)">
+                        <rect width="170" height="100" rx="8" fill="#0a0a0a" stroke="#262626" stroke-width="1" />
+                        <circle cx="18" cy="20" r="3" fill="#0070f3" />
+                        <text x="28" y="24" fill="#a1a1aa" font-size="10" font-family="Geist Mono, monospace" font-weight="600">INTERCEPTION</text>
+                        <text x="14" y="48" fill="#ffffff" font-size="12" font-family="Geist, sans-serif" font-weight="600">Snort + GBDT IDS</text>
+                        <text x="14" y="68" fill="#71717a" font-size="10" font-family="Geist Mono, monospace">Entropy + Signatures</text>
+                        <text x="14" y="85" fill="#10b981" font-size="10" font-family="Geist Mono, monospace">F1 = 1.00 (FPR 0%)</text>
                     </g>
 
-                    <!-- Node 4: PKI / PQC Channel -->
-                    <g transform="translate(740, 40)">
-                        <rect width="160" height="100" rx="12" fill="url(#grad-pki)" stroke="#a855f7" stroke-width="1.5" />
-                        <text x="80" y="30" fill="#f3e8ff" font-size="12" font-family="Inter" font-weight="bold" text-anchor="middle">CONTROL PKI / PQC</text>
-                        <text x="80" y="50" fill="#ffffff" font-size="11" font-family="JetBrains Mono" font-weight="600" text-anchor="middle">ML-KEM-768 + X25519</text>
-                        <text x="80" y="70" fill="#94a3b8" font-size="9" font-family="JetBrains Mono" text-anchor="middle">AES-256-GCM AEAD</text>
-                        <text x="80" y="86" fill="#d8b4fe" font-size="9" font-family="JetBrains Mono" text-anchor="middle">Nonce Replay Guard</text>
+                    <!-- Node 4: PKI / PQC -->
+                    <g transform="translate(740, 30)">
+                        <rect width="170" height="100" rx="8" fill="#0a0a0a" stroke="#262626" stroke-width="1" />
+                        <circle cx="18" cy="20" r="3" fill="#ededed" />
+                        <text x="28" y="24" fill="#a1a1aa" font-size="10" font-family="Geist Mono, monospace" font-weight="600">CONTROL PKI</text>
+                        <text x="14" y="48" fill="#ffffff" font-size="12" font-family="Geist, sans-serif" font-weight="600">ML-KEM-768 + ECDH</text>
+                        <text x="14" y="68" fill="#71717a" font-size="10" font-family="Geist Mono, monospace">AES-256-GCM AEAD</text>
+                        <text x="14" y="85" fill="#a1a1aa" font-size="10" font-family="Geist Mono, monospace">Nonce Replay Guard</text>
                     </g>
 
                     <!-- Node 5: Response Engine -->
-                    <g transform="translate(980, 40)">
-                        <rect width="160" height="100" rx="12" fill="url(#grad-response)" stroke="#f59e0b" stroke-width="1.5" />
-                        <text x="80" y="30" fill="#fde68a" font-size="12" font-family="Inter" font-weight="bold" text-anchor="middle">RESPONSE ENGINE</text>
-                        <text x="80" y="50" fill="#ffffff" font-size="11" font-family="Inter" font-weight="600" text-anchor="middle">Policy Dispatcher</text>
-                        <text x="80" y="70" fill="#94a3b8" font-size="9" font-family="JetBrains Mono" text-anchor="middle">Dynamic TTL Expiration</text>
-                        <text x="80" y="86" fill="#fbbf24" font-size="9" font-family="JetBrains Mono" text-anchor="middle">Autonomous Decisions</text>
+                    <g transform="translate(985, 30)">
+                        <rect width="165" height="100" rx="8" fill="#0a0a0a" stroke="#262626" stroke-width="1" />
+                        <circle cx="18" cy="20" r="3" fill="#10b981" />
+                        <text x="28" y="24" fill="#a1a1aa" font-size="10" font-family="Geist Mono, monospace" font-weight="600">RESPONSE</text>
+                        <text x="14" y="48" fill="#ffffff" font-size="12" font-family="Geist, sans-serif" font-weight="600">Policy Dispatcher</text>
+                        <text x="14" y="68" fill="#71717a" font-size="10" font-family="Geist Mono, monospace">TTL Auto-Expiration</text>
+                        <text x="14" y="85" fill="#a1a1aa" font-size="10" font-family="Geist Mono, monospace">Kernel Enforcement</text>
                     </g>
                 </svg>
             </div>
-        </div>
+        </section>
 
-        <!-- 2-Column Split: Active Firewall Rules & Decoy Surface Radar -->
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- 2-Column Split: Firewall Rules & MTD Explorer -->
+        <div class="reveal grid grid-cols-1 lg:grid-cols-12 gap-6">
 
             <!-- Active Firewall Rules (Col 7) -->
-            <div class="lg:col-span-7 bg-slate-900/90 border border-slate-800 rounded-2xl p-5 shadow-2xl backdrop-blur-md flex flex-col">
-                <div class="flex items-center justify-between pb-3 border-b border-slate-800">
+            <section class="lg:col-span-7 border border-[#262626] rounded-lg bg-[#0a0a0a] flex flex-col">
+                <div class="px-5 py-4 border-b border-[#262626] flex items-center justify-between">
                     <div>
-                        <h3 class="text-sm font-bold text-white uppercase tracking-wider flex items-center">
-                            <svg class="w-4 h-4 mr-2 text-rose-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path></svg>
-                            Autonomous Firewall Rules (Kernel Drops)
-                        </h3>
-                        <p class="text-[11px] text-slate-400 mt-0.5">Time-to-live expiration managed autonomously with manual operator override.</p>
+                        <h3 class="text-sm font-medium text-white">Autonomous Firewall Rules</h3>
+                        <p class="text-xs text-[#71717a] mt-0.5">Active kernel drop entries with TTL countdown and manual operator override.</p>
                     </div>
-                    <span id="rules-badge" class="px-2.5 py-0.5 rounded-full text-xs font-mono font-bold bg-rose-500/10 text-rose-400 border border-rose-500/20">0 Rules</span>
+                    <span id="rules-badge" class="px-2 py-0.5 rounded-full text-[11px] font-mono bg-[#111111] text-[#a1a1aa] border border-[#262626] tabular-nums">0 Rules</span>
                 </div>
 
-                <div class="mt-4 flex-1 overflow-x-auto">
-                    <table class="w-full text-left font-mono text-xs">
+                <div class="flex-1 overflow-x-auto">
+                    <table class="w-full text-left text-xs">
                         <thead>
-                            <tr class="border-b border-slate-800 text-slate-400 uppercase text-[10px] tracking-wider">
-                                <th class="py-2.5 px-3">Rule ID</th>
-                                <th class="py-2.5 px-3">Target IP</th>
-                                <th class="py-2.5 px-3">Action</th>
-                                <th class="py-2.5 px-3">Reason</th>
-                                <th class="py-2.5 px-3">TTL Remaining</th>
-                                <th class="py-2.5 px-3 text-right">Action</th>
+                            <tr class="border-b border-[#262626] text-[#71717a] font-mono text-[11px]">
+                                <th class="py-2.5 px-4 font-medium">Rule ID</th>
+                                <th class="py-2.5 px-4 font-medium">Target</th>
+                                <th class="py-2.5 px-4 font-medium">Action</th>
+                                <th class="py-2.5 px-4 font-medium">Reason</th>
+                                <th class="py-2.5 px-4 font-medium">TTL</th>
+                                <th class="py-2.5 px-4 font-medium text-right">Override</th>
                             </tr>
                         </thead>
-                        <tbody id="firewall-tbody" class="divide-y divide-slate-800/60 text-slate-300">
+                        <tbody id="firewall-tbody" class="divide-y divide-[#1a1a1a] text-[#ededed] font-mono">
                             <tr>
-                                <td colspan="6" class="py-8 text-center text-slate-500 font-sans">
-                                    No active firewall drops. Click an attack simulation button above to actuate a block rule.
+                                <td colspan="6" class="py-10 text-center text-[#71717a] font-sans text-xs">
+                                    No active firewall drops. Trigger an attack vector above to actuate a block rule.
                                 </td>
                             </tr>
                         </tbody>
                     </table>
                 </div>
-            </div>
+            </section>
 
-            <!-- Decoy Surface Radar & MTD Explorer (Col 5) -->
-            <div class="lg:col-span-5 bg-slate-900/90 border border-slate-800 rounded-2xl p-5 shadow-2xl backdrop-blur-md flex flex-col">
-                <div class="flex items-center justify-between pb-3 border-b border-slate-800">
+            <!-- MTD Surface Explorer (Col 5) -->
+            <section class="lg:col-span-5 border border-[#262626] rounded-lg bg-[#0a0a0a] flex flex-col">
+                <div class="px-5 py-4 border-b border-[#262626] flex items-center justify-between">
                     <div>
-                        <h3 class="text-sm font-bold text-white uppercase tracking-wider flex items-center">
-                            <svg class="w-4 h-4 mr-2 text-sky-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"></path></svg>
-                            Moving Target Defense (MTD) Surface Explorer
-                        </h3>
-                        <p class="text-[11px] text-slate-400 mt-0.5">Active generation URL routes, parameters, and decoy banners.</p>
+                        <h3 class="text-sm font-medium text-white">Moving Target Defense</h3>
+                        <p class="text-xs text-[#71717a] mt-0.5">Live active decoy routes, banners, and synthetic credentials.</p>
                     </div>
-                    <span id="mtd-gen-badge" class="px-2.5 py-0.5 rounded-full text-xs font-mono font-bold bg-sky-500/10 text-sky-400 border border-sky-500/20">Gen 0</span>
+                    <span id="mtd-gen-badge" class="px-2 py-0.5 rounded-full text-[11px] font-mono bg-[#111111] text-white border border-[#262626] tabular-nums">Gen 0</span>
                 </div>
 
-                <div class="mt-4 space-y-3 flex-1">
-                    <div class="grid grid-cols-2 gap-2 text-xs font-mono">
-                        <div class="bg-slate-950/60 p-2.5 rounded-lg border border-slate-800">
-                            <span class="text-slate-400 block text-[10px] uppercase">Active Server Header</span>
-                            <span id="mtd-banner" class="text-white font-semibold">Apache/2.4.56 (Ubuntu)</span>
+                <div class="p-5 space-y-4 flex-1">
+                    <div class="grid grid-cols-2 gap-3 text-xs font-mono">
+                        <div class="bg-black p-3 rounded-md border border-[#262626]">
+                            <span class="text-[#71717a] block text-[11px] font-sans mb-1">Server Header</span>
+                            <span id="mtd-banner" class="text-white truncate block">Apache/2.4.56 (Ubuntu)</span>
                         </div>
-                        <div class="bg-slate-950/60 p-2.5 rounded-lg border border-slate-800">
-                            <span class="text-slate-400 block text-[10px] uppercase">Decoy Credential</span>
-                            <span id="mtd-creds" class="text-amber-400 font-semibold">admin : Pass_1000...</span>
+                        <div class="bg-black p-3 rounded-md border border-[#262626]">
+                            <span class="text-[#71717a] block text-[11px] font-sans mb-1">Decoy Credential</span>
+                            <span id="mtd-creds" class="text-[#ededed] truncate block">admin : Pass_1000...</span>
                         </div>
                     </div>
 
-                    <div class="bg-slate-950/60 rounded-xl border border-slate-800 p-3">
-                        <div class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2">Active Bound Routes (Non-Active variants return 404)</div>
+                    <div class="bg-black rounded-md border border-[#262626] p-3.5">
+                        <div class="text-[11px] text-[#71717a] font-medium mb-2.5">Active Bound Routes (stale variants return 404)</div>
                         <div id="mtd-routes-list" class="space-y-1.5 font-mono text-xs">
                             <!-- Populated dynamically -->
                         </div>
                     </div>
                 </div>
-            </div>
+            </section>
         </div>
 
-        <!-- 2-Column Split: Latency Waterfall & Live Event Stream -->
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- 2-Column Split: Latency Breakdown & Live Event Stream -->
+        <div class="reveal grid grid-cols-1 lg:grid-cols-12 gap-6">
 
-            <!-- Latency Waterfall Telemetry (Col 5) -->
-            <div class="lg:col-span-5 bg-slate-900/90 border border-slate-800 rounded-2xl p-5 shadow-2xl backdrop-blur-md">
-                <div class="pb-3 border-b border-slate-800 flex items-center justify-between">
+            <!-- Latency Breakdown (Col 5) -->
+            <section class="lg:col-span-5 border border-[#262626] rounded-lg bg-[#0a0a0a] flex flex-col">
+                <div class="px-5 py-4 border-b border-[#262626] flex items-center justify-between">
                     <div>
-                        <h3 class="text-sm font-bold text-white uppercase tracking-wider flex items-center">
-                            <svg class="w-4 h-4 mr-2 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
-                            High-Resolution Per-Hop Latency Breakdown
-                        </h3>
-                        <p class="text-[11px] text-slate-400 mt-0.5">Empirical microsecond timing recorded on the live closed loop.</p>
+                        <h3 class="text-sm font-medium text-white">Per-Hop Latency</h3>
+                        <p class="text-xs text-[#71717a] mt-0.5">Microsecond timing measured across the closed loop.</p>
                     </div>
-                    <span id="waterfall-total" class="text-xs font-mono font-bold text-emerald-400">3.80 ms</span>
+                    <span id="waterfall-total" class="text-xs font-mono font-medium text-white tabular-nums">3.80 ms</span>
                 </div>
 
-                <div class="mt-4 space-y-3 font-mono text-xs">
+                <div class="p-5 space-y-3.5 font-mono text-xs flex-1">
                     <div>
-                        <div class="flex justify-between text-slate-300 mb-1">
-                            <span>1. Honeynet Ingestion & Snort+ML Interception</span>
-                            <span id="wf-t-detect" class="text-sky-400 font-bold">3.27 ms</span>
+                        <div class="flex justify-between text-[#a1a1aa] mb-1.5">
+                            <span class="font-sans">1. Ingestion &amp; Snort+ML Detection</span>
+                            <span id="wf-t-detect" class="text-white tabular-nums">3.27 ms</span>
                         </div>
-                        <div class="w-full bg-slate-950 rounded-full h-2 overflow-hidden border border-slate-800">
-                            <div id="wf-bar-detect" class="bg-sky-500 h-2 rounded-full" style="width: 78%"></div>
+                        <div class="w-full bg-[#171717] rounded-full h-1.5 overflow-hidden">
+                            <div id="wf-bar-detect" class="bg-white h-1.5 rounded-full transition-all duration-300" style="width: 78%"></div>
                         </div>
                     </div>
 
                     <div>
-                        <div class="flex justify-between text-slate-300 mb-1">
-                            <span>2. PKI / PQC Session Encryption & ECDSA Signature</span>
-                            <span id="wf-t-encrypt" class="text-purple-400 font-bold">0.24 ms</span>
+                        <div class="flex justify-between text-[#a1a1aa] mb-1.5">
+                            <span class="font-sans">2. PKI / PQC Encrypt &amp; Sign</span>
+                            <span id="wf-t-encrypt" class="text-white tabular-nums">0.24 ms</span>
                         </div>
-                        <div class="w-full bg-slate-950 rounded-full h-2 overflow-hidden border border-slate-800">
-                            <div id="wf-bar-encrypt" class="bg-purple-500 h-2 rounded-full" style="width: 12%"></div>
-                        </div>
-                    </div>
-
-                    <div>
-                        <div class="flex justify-between text-slate-300 mb-1">
-                            <span>3. Response Engine PKI Verification & Ingestion</span>
-                            <span id="wf-t-decrypt" class="text-indigo-400 font-bold">0.15 ms</span>
-                        </div>
-                        <div class="w-full bg-slate-950 rounded-full h-2 overflow-hidden border border-slate-800">
-                            <div id="wf-bar-decrypt" class="bg-indigo-500 h-2 rounded-full" style="width: 8%"></div>
+                        <div class="w-full bg-[#171717] rounded-full h-1.5 overflow-hidden">
+                            <div id="wf-bar-encrypt" class="bg-[#0070f3] h-1.5 rounded-full transition-all duration-300" style="width: 12%"></div>
                         </div>
                     </div>
 
                     <div>
-                        <div class="flex justify-between text-slate-300 mb-1">
-                            <span>4. Response Engine Policy & Firewall Actuation</span>
-                            <span id="wf-t-firewall" class="text-amber-400 font-bold">0.08 ms</span>
+                        <div class="flex justify-between text-[#a1a1aa] mb-1.5">
+                            <span class="font-sans">3. Response Verification &amp; Decrypt</span>
+                            <span id="wf-t-decrypt" class="text-white tabular-nums">0.15 ms</span>
                         </div>
-                        <div class="w-full bg-slate-950 rounded-full h-2 overflow-hidden border border-slate-800">
-                            <div id="wf-bar-firewall" class="bg-amber-500 h-2 rounded-full" style="width: 5%"></div>
+                        <div class="w-full bg-[#171717] rounded-full h-1.5 overflow-hidden">
+                            <div id="wf-bar-decrypt" class="bg-[#a1a1aa] h-1.5 rounded-full transition-all duration-300" style="width: 8%"></div>
                         </div>
                     </div>
 
                     <div>
-                        <div class="flex justify-between text-slate-300 mb-1">
-                            <span>5. MutateCmd Decoy Reconfiguration</span>
-                            <span id="wf-t-mutate" class="text-rose-400 font-bold">0.03 ms</span>
+                        <div class="flex justify-between text-[#a1a1aa] mb-1.5">
+                            <span class="font-sans">4. Policy &amp; Firewall Actuation</span>
+                            <span id="wf-t-firewall" class="text-white tabular-nums">0.08 ms</span>
                         </div>
-                        <div class="w-full bg-slate-950 rounded-full h-2 overflow-hidden border border-slate-800">
-                            <div id="wf-bar-mutate" class="bg-rose-500 h-2 rounded-full" style="width: 3%"></div>
+                        <div class="w-full bg-[#171717] rounded-full h-1.5 overflow-hidden">
+                            <div id="wf-bar-firewall" class="bg-emerald-500 h-1.5 rounded-full transition-all duration-300" style="width: 5%"></div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="flex justify-between text-[#a1a1aa] mb-1.5">
+                            <span class="font-sans">5. MutateCmd Reconfiguration</span>
+                            <span id="wf-t-mutate" class="text-white tabular-nums">0.03 ms</span>
+                        </div>
+                        <div class="w-full bg-[#171717] rounded-full h-1.5 overflow-hidden">
+                            <div id="wf-bar-mutate" class="bg-[#71717a] h-1.5 rounded-full transition-all duration-300" style="width: 3%"></div>
                         </div>
                     </div>
                 </div>
 
-                <div class="mt-4 pt-3 border-t border-slate-800/80 text-[11px] text-slate-500 font-mono flex justify-between items-center">
-                    <span>Hardware: x86_64 AVX2 Native Acceleration</span>
-                    <span class="text-emerald-400 font-semibold">Strict Bound &lt; 250ms: PASS</span>
+                <div class="px-5 py-3 border-t border-[#262626] text-[11px] text-[#71717a] font-mono flex justify-between items-center">
+                    <span>Target SLA &lt; 250ms</span>
+                    <span class="text-emerald-400">PASS</span>
                 </div>
-            </div>
+            </section>
 
             <!-- Live SOC Event Ledger (Col 7) -->
-            <div class="lg:col-span-7 bg-slate-900/90 border border-slate-800 rounded-2xl p-5 shadow-2xl backdrop-blur-md flex flex-col">
-                <div class="pb-3 border-b border-slate-800 flex items-center justify-between">
+            <section class="lg:col-span-7 border border-[#262626] rounded-lg bg-[#0a0a0a] flex flex-col">
+                <div class="px-5 py-4 border-b border-[#262626] flex items-center justify-between">
                     <div>
-                        <h3 class="text-sm font-bold text-white uppercase tracking-wider flex items-center">
-                            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse mr-2"></span>
-                            Live SOC Threat Interception & Response Ledger
-                        </h3>
-                        <p class="text-[11px] text-slate-400 mt-0.5">Real-time immutable event log of closed-loop actions and cryptographic handshakes.</p>
+                        <h3 class="text-sm font-medium text-white">Event Ledger</h3>
+                        <p class="text-xs text-[#71717a] mt-0.5">Immutable stream of closed-loop verdicts, rule actions, and Snort signatures.</p>
                     </div>
-                    <span class="text-xs text-slate-500 font-mono">Stream: Polling 1.5s</span>
+                    <div class="flex items-center space-x-1.5 text-[11px] font-mono text-[#71717a]">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                        <span>Polling 1.5s</span>
+                    </div>
                 </div>
 
-                <div class="mt-4 flex-1 overflow-x-auto max-h-[280px]">
-                    <table class="w-full text-left font-mono text-xs">
+                <div class="flex-1 overflow-x-auto max-h-[300px]">
+                    <table class="w-full text-left text-xs">
                         <thead>
-                            <tr class="border-b border-slate-800 text-slate-400 uppercase text-[10px] tracking-wider">
-                                <th class="py-2 px-2.5">Session / Attacker</th>
-                                <th class="py-2 px-2.5">Stage</th>
-                                <th class="py-2 px-2.5">Sophistication</th>
-                                <th class="py-2 px-2.5">Action Applied</th>
-                                <th class="py-2 px-2.5">Evidence / Signatures</th>
+                            <tr class="border-b border-[#262626] text-[#71717a] font-mono text-[11px] sticky top-0 bg-[#0a0a0a]">
+                                <th class="py-2.5 px-4 font-medium">Attacker / Session</th>
+                                <th class="py-2.5 px-4 font-medium">Stage</th>
+                                <th class="py-2.5 px-4 font-medium">Level</th>
+                                <th class="py-2.5 px-4 font-medium">Action</th>
+                                <th class="py-2.5 px-4 font-medium">Evidence</th>
                             </tr>
                         </thead>
-                        <tbody id="events-tbody" class="divide-y divide-slate-800/60 text-slate-300">
+                        <tbody id="events-tbody" class="divide-y divide-[#1a1a1a] text-[#ededed] font-mono">
                             <tr>
-                                <td colspan="5" class="py-8 text-center text-slate-500 font-sans">
-                                    Awaiting telemetry events... Click an attack button above to trigger an end-to-end incident.
+                                <td colspan="5" class="py-10 text-center text-[#71717a] font-sans text-xs">
+                                    Awaiting telemetry events. Trigger an attack vector above to record an incident.
                                 </td>
                             </tr>
                         </tbody>
                     </table>
                 </div>
-            </div>
+            </section>
         </div>
 
     </main>
 
-    <!-- Footer -->
-    <footer class="bg-slate-950 border-t border-slate-800/80 py-4 text-xs text-slate-500">
-        <div class="max-w-[1700px] mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row justify-between items-center gap-2">
-            <div>
-                SENTINEL &bull; Information & Network Security Capstone &bull; Closed-Loop Autonomous Network Defense
+    <!-- Minimalist Footer -->
+    <footer class="border-t border-[#262626] py-5 text-xs text-[#71717a] bg-black">
+        <div class="max-w-[1440px] mx-auto px-4 sm:px-6 flex flex-col sm:flex-row justify-between items-center gap-3">
+            <div class="flex items-center space-x-2">
+                <svg class="w-3.5 h-3.5 text-white" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M12 2L20.5 6.5V13.5C20.5 18.2 16.8 21.5 12 22.5C7.2 21.5 3.5 18.2 3.5 13.5V6.5L12 2Z" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/>
+                    <path d="M12 7L16.5 9.5V14.5L12 17L7.5 14.5V9.5L12 7Z" fill="currentColor"/>
+                    <circle cx="12" cy="12" r="1.5" fill="#000000"/>
+                </svg>
+                <span>SENTINEL &mdash; Closed-Loop Autonomous Network Defense</span>
             </div>
-            <div class="flex items-center space-x-4 font-mono text-slate-400">
-                <span>PKI: <span class="text-sky-400">X.509 + PQC Hybrid</span></span>
-                <span>Firewall: <span class="text-emerald-400">nftables Active</span></span>
-                <span>IDS: <span class="text-purple-400">Snort + GBDT Ensemble</span></span>
+            <div class="flex items-center space-x-5 font-mono text-[11px]">
+                <span>PKI: <span class="text-[#ededed]">X.509 + ML-KEM-768</span></span>
+                <span>Firewall: <span class="text-[#ededed]">nftables</span></span>
+                <span>IDS: <span class="text-[#ededed]">Snort + GBDT</span></span>
             </div>
         </div>
     </footer>
@@ -569,27 +625,27 @@
             const rules = data.firewall_rules || {};
             const ruleKeys = Object.keys(rules);
             document.getElementById('kpi-rules-count').textContent = ruleKeys.length;
-            document.getElementById('rules-badge').textContent = `${ruleKeys.length} Rules Active`;
+            document.getElementById('rules-badge').textContent = `${ruleKeys.length} Active`;
 
             const fwTbody = document.getElementById('firewall-tbody');
             if (ruleKeys.length === 0) {
-                fwTbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-slate-500 font-sans">No active firewall drops. Click an attack simulation button above to actuate a block rule.</td></tr>`;
+                fwTbody.innerHTML = `<tr><td colspan="6" class="py-10 text-center text-[#71717a] font-sans text-xs">No active firewall drops. Trigger an attack vector above to actuate a block rule.</td></tr>`;
             } else {
                 fwTbody.innerHTML = ruleKeys.map(rid => {
                     const r = rules[rid];
                     const ttlText = r.ttl ? `${Math.max(0, Math.round(r.created_at + r.ttl - (Date.now()/1000)))}s` : 'PERSISTENT';
-                    const actionBadge = r.action_type === 'BLOCK' 
-                        ? `<span class="px-2 py-0.5 rounded bg-rose-500/20 text-rose-400 border border-rose-500/30">BLOCK</span>`
-                        : `<span class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-400 border border-amber-500/30">${r.action_type}</span>`;
+                    const actionBadge = r.action_type === 'BLOCK'
+                        ? `<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] bg-red-500/10 text-red-400 border border-red-500/20">BLOCK</span>`
+                        : `<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] bg-amber-500/10 text-amber-400 border border-amber-500/20">${r.action_type}</span>`;
                     return `
-                        <tr class="hover:bg-slate-900/40">
-                            <td class="py-2.5 px-3 text-sky-400 font-bold">${rid}</td>
-                            <td class="py-2.5 px-3 text-white font-semibold">${r.target}</td>
-                            <td class="py-2.5 px-3">${actionBadge}</td>
-                            <td class="py-2.5 px-3 text-slate-400 text-[11px]">${r.reason || 'Automated Verdict'}</td>
-                            <td class="py-2.5 px-3 text-emerald-400 font-bold">${ttlText}</td>
-                            <td class="py-2.5 px-3 text-right">
-                                <button onclick="unbanRule('${rid}')" class="px-2 py-1 rounded bg-rose-900/40 hover:bg-rose-900/80 text-rose-300 text-[10px] border border-rose-700/50 transition-colors">
+                        <tr class="hover:bg-[#111111] transition-colors">
+                            <td class="py-2.5 px-4 text-[#a1a1aa]">${rid}</td>
+                            <td class="py-2.5 px-4 text-white font-medium">${r.target}</td>
+                            <td class="py-2.5 px-4">${actionBadge}</td>
+                            <td class="py-2.5 px-4 text-[#71717a] text-[11px] font-sans max-w-[200px] truncate" title="${r.reason || 'Automated Verdict'}">${r.reason || 'Automated Verdict'}</td>
+                            <td class="py-2.5 px-4 text-[#ededed] tabular-nums">${ttlText}</td>
+                            <td class="py-2.5 px-4 text-right">
+                                <button onclick="unbanRule('${rid}')" class="px-2.5 py-1 rounded text-[11px] font-sans font-medium bg-black hover:bg-[#171717] text-[#ededed] border border-[#262626] hover:border-[#404040] transition-colors">
                                     Unban
                                 </button>
                             </td>
@@ -607,10 +663,11 @@
                 document.getElementById('mtd-creds').textContent = `${user} : ${data.fake_creds[user]}`;
             }
             if (data.routes) {
+                const honeynetBase = "{{ honeynet_url or '' }}" || `${window.location.protocol}//${window.location.hostname}:5000`;
                 const routesHtml = Object.entries(data.routes).map(([k, v]) => `
-                    <div class="flex items-center justify-between py-1 border-b border-slate-900/60">
-                        <span class="text-slate-400 text-[11px] uppercase">${k}:</span>
-                        <a href="http://127.0.0.1:5000${v}" target="_blank" class="text-sky-400 hover:text-sky-300 underline font-semibold">${v}</a>
+                    <div class="flex items-center justify-between py-1.5 border-b border-[#1a1a1a] last:border-0">
+                        <span class="text-[#71717a] text-[11px] uppercase">${k}</span>
+                        <a href="${honeynetBase}${v}" target="_blank" class="text-[#ededed] hover:text-white hover:underline transition-colors">${v}</a>
                     </div>
                 `).join('');
                 document.getElementById('mtd-routes-list').innerHTML = routesHtml;
@@ -629,44 +686,46 @@
                 document.getElementById('wf-t-mutate').textContent = `${tel.mutation_ms.toFixed(2)} ms`;
 
                 const total = tel.total_loop_ms || 1.0;
-                document.getElementById('wf-bar-detect').style.width = `${Math.min(100, Math.max(5, (tel.detection_ms / total) * 100))}%`;
-                document.getElementById('wf-bar-encrypt').style.width = `${Math.min(100, Math.max(5, (tel.pki_encrypt_ms / total) * 100))}%`;
-                document.getElementById('wf-bar-decrypt').style.width = `${Math.min(100, Math.max(5, (tel.pki_decrypt_ms / total) * 100))}%`;
-                document.getElementById('wf-bar-firewall').style.width = `${Math.min(100, Math.max(5, (tel.firewall_ms / total) * 100))}%`;
-                document.getElementById('wf-bar-mutate').style.width = `${Math.min(100, Math.max(5, (tel.mutation_ms / total) * 100))}%`;
+                document.getElementById('wf-bar-detect').style.width = `${Math.min(100, Math.max(4, (tel.detection_ms / total) * 100))}%`;
+                document.getElementById('wf-bar-encrypt').style.width = `${Math.min(100, Math.max(4, (tel.pki_encrypt_ms / total) * 100))}%`;
+                document.getElementById('wf-bar-decrypt').style.width = `${Math.min(100, Math.max(4, (tel.pki_decrypt_ms / total) * 100))}%`;
+                document.getElementById('wf-bar-firewall').style.width = `${Math.min(100, Math.max(4, (tel.firewall_ms / total) * 100))}%`;
+                document.getElementById('wf-bar-mutate').style.width = `${Math.min(100, Math.max(4, (tel.mutation_ms / total) * 100))}%`;
             }
 
             // 5. Events Ledger
             const events = data.events || [];
             const eventsTbody = document.getElementById('events-tbody');
             if (events.length === 0) {
-                eventsTbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-slate-500 font-sans">Awaiting telemetry events... Click an attack button above to trigger an end-to-end incident.</td></tr>`;
+                eventsTbody.innerHTML = `<tr><td colspan="5" class="py-10 text-center text-[#71717a] font-sans text-xs">Awaiting telemetry events. Trigger an attack vector above to record an incident.</td></tr>`;
             } else {
                 eventsTbody.innerHTML = events.slice().reverse().map(e => {
                     const v = e.verdict || {};
                     const r = e.rule || {};
-                    const stageColor = v.stage === 'EXPLOITATION' ? 'text-rose-400 bg-rose-500/10 border-rose-500/20' : 'text-amber-400 bg-amber-500/10 border-amber-500/20';
+                    const stageColor = v.stage === 'EXPLOITATION'
+                        ? 'text-red-400 bg-red-500/10 border-red-500/20'
+                        : 'text-amber-400 bg-amber-500/10 border-amber-500/20';
                     const evidenceList = (v.evidence || []).join(', ') || 'Rule Signature Match';
                     return `
-                        <tr class="hover:bg-slate-900/40">
-                            <td class="py-2.5 px-2.5">
-                                <div class="font-bold text-white">${e.client_ip}</div>
-                                <div class="text-[10px] text-slate-500">${e.session_id}</div>
+                        <tr class="hover:bg-[#111111] transition-colors">
+                            <td class="py-2.5 px-4">
+                                <div class="text-white font-medium">${e.client_ip}</div>
+                                <div class="text-[11px] text-[#71717a]">${e.session_id}</div>
                             </td>
-                            <td class="py-2.5 px-2.5">
-                                <span class="px-2 py-0.5 rounded text-[10px] font-bold border ${stageColor}">
+                            <td class="py-2.5 px-4">
+                                <span class="px-2 py-0.5 rounded text-[11px] border ${stageColor}">
                                     ${v.stage || 'ATTACK'}
                                 </span>
                             </td>
-                            <td class="py-2.5 px-2.5 text-slate-300">
-                                Level <span class="font-bold text-sky-400">${v.sophistication || 1}</span>/5
+                            <td class="py-2.5 px-4 text-[#a1a1aa] tabular-nums">
+                                ${v.sophistication || 1}/5
                             </td>
-                            <td class="py-2.5 px-2.5">
-                                <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-rose-500/20 text-rose-300 border border-rose-500/30">
-                                    ${r.action_type || 'BLOCK'} (TTL ${r.ttl || 300}s)
+                            <td class="py-2.5 px-4">
+                                <span class="px-2 py-0.5 rounded text-[11px] bg-[#171717] text-[#ededed] border border-[#262626] tabular-nums">
+                                    ${r.action_type || 'BLOCK'} (${r.ttl || 300}s)
                                 </span>
                             </td>
-                            <td class="py-2.5 px-2.5 text-[11px] text-slate-400 max-w-xs truncate" title="${evidenceList}">
+                            <td class="py-2.5 px-4 text-[11px] text-[#71717a] max-w-[240px] truncate" title="${evidenceList}">
                                 ${evidenceList}
                             </td>
                         </tr>
@@ -678,8 +737,8 @@
         // Action Handlers
         async function simulate(vector) {
             const banner = document.getElementById('sim-feedback');
-            banner.className = "mt-4 p-3.5 rounded-xl border border-sky-800 bg-sky-950/40 text-xs font-mono text-sky-200 block";
-            banner.innerHTML = `<span class="inline-block animate-spin mr-2">⚡</span> Disagreeing/Executing ${vector.toUpperCase()} through closed-loop feedback pipeline...`;
+            banner.className = "mt-4 p-3 rounded-md border border-[#262626] bg-black text-xs font-mono text-[#a1a1aa] block";
+            banner.innerHTML = `Dispatching ${vector.toUpperCase()} through closed-loop pipeline...`;
 
             try {
                 const res = await fetch('/api/simulate_attack', {
@@ -690,18 +749,18 @@
                 const resp = await res.json();
 
                 if (resp.vector === 'tamper') {
-                    banner.className = "mt-4 p-3.5 rounded-xl border border-purple-800 bg-purple-950/40 text-xs font-mono text-purple-200 block";
-                    banner.innerHTML = `<strong>[CRYPTOGRAPHIC ATTACK TEST]</strong> ${resp.attack_desc} &rarr; <strong>Authenticated AEAD Rejection:</strong> ${resp.crypto_rejected ? 'PASSED (Signature/Tag Mismatch Refused Ingestion)' : 'FAILED'}.`;
+                    banner.className = "mt-4 p-3 rounded-md border border-[#262626] bg-[#111111] text-xs font-mono text-[#ededed] block";
+                    banner.innerHTML = `<span class="text-[#a1a1aa]">[PKI TAMPER]</span> ${resp.attack_desc} &rarr; AEAD Rejection: <span class="text-emerald-400">${resp.crypto_rejected ? 'PASSED (Tag Mismatch Rejected)' : 'FAILED'}</span>`;
                 } else if (resp.vector === 'benign') {
-                    banner.className = "mt-4 p-3.5 rounded-xl border border-emerald-800 bg-emerald-950/40 text-xs font-mono text-emerald-200 block";
-                    banner.innerHTML = `<strong>[BENIGN USER QUERY]</strong> ${resp.attack_desc} &rarr; Status: HTTP ${resp.status_code} | Loop Fired: ${resp.loop_executed} (0% False Alarm, No Block Applied).`;
+                    banner.className = "mt-4 p-3 rounded-md border border-emerald-500/20 bg-emerald-500/5 text-xs font-mono text-emerald-300 block";
+                    banner.innerHTML = `[BENIGN] ${resp.attack_desc} &rarr; HTTP ${resp.status_code} | Loop Fired: ${resp.loop_executed} (0% False Alarm)`;
                 } else {
-                    banner.className = "mt-4 p-3.5 rounded-xl border border-rose-800 bg-rose-950/40 text-xs font-mono text-rose-200 block";
-                    banner.innerHTML = `<strong>[ATTACK NEUTRALIZED]</strong> ${resp.attack_desc} &rarr; Attacker: <code>${resp.attacker_ip}</code> &rarr; <strong>Verdict: ${resp.verdict ? resp.verdict.stage : 'DETECTED'}</strong> (Sophistication: ${resp.verdict ? resp.verdict.sophistication : 1}/5) &rarr; <strong>Firewall: ${resp.rule ? resp.rule.action_type : 'BLOCKED'}</strong> &rarr; Decoy advanced to <strong>Gen ${resp.generation}</strong> in <strong>${resp.telemetry ? resp.telemetry.total_loop_ms.toFixed(2) : '3.8'} ms</strong>!`;
+                    banner.className = "mt-4 p-3 rounded-md border border-red-500/20 bg-red-500/5 text-xs font-mono text-[#ededed] block";
+                    banner.innerHTML = `<span class="text-red-400">[NEUTRALIZED]</span> ${resp.attack_desc} &rarr; ${resp.attacker_ip} &rarr; ${resp.verdict ? resp.verdict.stage : 'DETECTED'} (${resp.verdict ? resp.verdict.sophistication : 1}/5) &rarr; ${resp.rule ? resp.rule.action_type : 'BLOCKED'} &rarr; Gen ${resp.generation} (${resp.telemetry ? resp.telemetry.total_loop_ms.toFixed(2) : '3.80'} ms)`;
                 }
                 fetchStatus();
             } catch (err) {
-                banner.className = "mt-4 p-3.5 rounded-xl border border-rose-800 bg-rose-950/40 text-xs font-mono text-rose-200 block";
+                banner.className = "mt-4 p-3 rounded-md border border-red-500/20 bg-red-500/5 text-xs font-mono text-red-400 block";
                 banner.innerHTML = `Simulation error: ${err}`;
             }
         }
@@ -728,10 +787,21 @@
             const res = await fetch('/api/mutate_now', { method: 'POST' });
             const data = await res.json();
             const banner = document.getElementById('sim-feedback');
-            banner.className = "mt-4 p-3.5 rounded-xl border border-purple-800 bg-purple-950/40 text-xs font-mono text-purple-200 block";
-            banner.innerHTML = `<strong>[SURFACE MUTATED]</strong> Honeynet advanced to <strong>Gen ${data.generation}</strong> (Seed: ${data.seed}). Old routes invalidated.`;
+            banner.className = "mt-4 p-3 rounded-md border border-[#262626] bg-[#111111] text-xs font-mono text-[#ededed] block";
+            banner.innerHTML = `<span class="text-[#a1a1aa]">[SURFACE MUTATED]</span> Advanced to Gen ${data.generation} (Seed ${data.seed}).`;
             fetchStatus();
         }
+
+        // Scroll reveal observer
+        const dashRevealObserver = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('is-visible');
+                    dashRevealObserver.unobserve(entry.target);
+                }
+            });
+        }, { threshold: 0.08 });
+        document.querySelectorAll('.reveal').forEach(el => dashRevealObserver.observe(el));
 
         // Poll status every 1.5s
         setInterval(fetchStatus, 1500);

@@ -1,26 +1,26 @@
 {% extends "base.html" %}
 
 {% block content %}
-<div class="max-w-lg mx-auto my-12 text-center space-y-6">
-    <div class="w-16 h-16 rounded-2xl bg-slate-800 border border-slate-700 text-slate-400 mx-auto flex items-center justify-center">
-        <svg class="w-8 h-8 text-sky-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+<div class="max-w-lg mx-auto my-14 text-center space-y-6">
+    <div class="w-12 h-12 rounded-lg bg-[#0a0a0a] border border-[#262626] text-white mx-auto flex items-center justify-center">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
     </div>
 
     <div>
-        <h1 class="text-3xl font-extrabold text-white tracking-tight">404 Resource Not Found</h1>
-        <p class="text-sm text-slate-400 mt-2">
-            The requested URI <code class="text-sky-400 font-mono">{{ requested_path }}</code> does not exist on this gateway node or has migrated to a different endpoint cluster.
+        <h1 class="text-2xl font-semibold text-white tracking-tight">404 Resource Not Found</h1>
+        <p class="text-xs text-[#a1a1aa] mt-2 leading-relaxed">
+            The requested URI <code class="text-white font-mono bg-[#0a0a0a] px-1.5 py-0.5 rounded border border-[#262626]">{{ requested_path }}</code> does not exist on this gateway node or has migrated to a different endpoint cluster.
         </p>
     </div>
 
-    <div class="bg-slate-950/60 border border-slate-800 rounded-xl p-4 text-xs font-mono text-slate-500 text-left">
-        <div>HTTP_STATUS: 404 NOT_FOUND</div>
-        <div>GATEWAY_NODE: {{ server_banner }}</div>
-        <div>DISPATCH_REASON: ENDPOINT_NOT_BOUND_IN_ACTIVE_SURFACE</div>
+    <div class="bg-[#0a0a0a] border border-[#262626] rounded-lg p-4 text-[11px] font-mono text-[#71717a] text-left space-y-1">
+        <div>HTTP_STATUS: <span class="text-[#ededed]">404 NOT_FOUND</span></div>
+        <div>GATEWAY_NODE: <span class="text-[#ededed]">{{ server_banner }}</span></div>
+        <div>DISPATCH_REASON: <span class="text-[#ededed]">ENDPOINT_NOT_BOUND_IN_ACTIVE_SURFACE</span></div>
     </div>
 
     <div class="pt-2">
-        <a href="{{ routes['home'] }}" class="inline-flex items-center px-5 py-2.5 rounded-lg text-sm font-semibold bg-slate-800 hover:bg-slate-700 text-white border border-slate-700 transition-colors">
+        <a href="{{ routes['home'] }}" class="inline-flex items-center px-4 py-2 rounded-md text-xs font-medium bg-white hover:bg-[#e5e5e5] text-black transition-colors">
             &larr; Return to Overview
         </a>
     </div>

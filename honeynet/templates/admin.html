@@ -3,52 +3,51 @@
 {% block content %}
 <div class="max-w-4xl mx-auto space-y-6">
     <!-- Header -->
-    <div class="border-b border-slate-800 pb-5">
-        <h1 class="text-2xl font-bold text-white tracking-tight">Enterprise Operations & Administration Console</h1>
-        <p class="text-sm text-slate-400 mt-1">Execute infrastructure maintenance tasks, synchronize service state, or flush application memory pools.</p>
+    <div class="border-b border-[#262626] pb-5">
+        <h1 class="text-2xl font-semibold text-white tracking-tight">Enterprise Operations &amp; Administration Console</h1>
+        <p class="text-xs text-[#a1a1aa] mt-1">Execute infrastructure maintenance tasks, synchronize service state, or flush application memory pools.</p>
     </div>
 
     <!-- Security Advisory Notice -->
-    <div class="bg-indigo-950/30 border border-indigo-800/40 rounded-xl p-4 flex items-start space-x-3">
-        <svg class="w-5 h-5 text-indigo-400 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-        <div class="text-xs text-indigo-200">
-            <span class="font-semibold text-white">Privileged Command Zone:</span> All actions dispatched from this panel are logged to the immutable audit trail. Actions require valid session tokens.
+    <div class="bg-[#0a0a0a] border border-[#262626] rounded-lg p-4 flex items-start space-x-3">
+        <svg class="w-4 h-4 text-[#a1a1aa] mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+        <div class="text-xs text-[#a1a1aa]">
+            <span class="font-medium text-white">Privileged Command Zone:</span> All actions dispatched from this panel are logged to the immutable audit trail. Actions require valid session tokens.
         </div>
     </div>
 
     <!-- Admin Action Form -->
-    <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-6 shadow-xl backdrop-blur-sm">
+    <div class="bg-[#0a0a0a] border border-[#262626] rounded-lg p-5">
         <form method="POST" action="{{ active_route }}" class="space-y-4">
             <div>
-                <label for="admin-cmd" class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-2">
-                    Administrative Command (<span class="font-mono text-sky-400">{{ p_act }}</span>)
+                <label for="admin-cmd" class="block text-xs font-medium text-[#a1a1aa] mb-2">
+                    Administrative Command (<span class="font-mono text-white">{{ p_act }}</span>)
                 </label>
                 <div class="relative">
-                    <input 
-                        type="text" 
+                    <input
+                        type="text"
                         id="admin-cmd"
-                        name="{{ p_act }}" 
-                        placeholder="e.g. flush_cache, sync_backup, rotate_tokens..." 
-                        class="w-full bg-slate-900 border border-slate-700 rounded-lg px-4 py-3 pl-11 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500 font-mono text-sm"
+                        name="{{ p_act }}"
+                        placeholder="e.g. flush_cache, sync_backup, rotate_tokens..."
+                        class="w-full bg-black border border-[#262626] rounded-md px-4 py-2.5 pl-10 text-white placeholder-[#525252] focus:outline-none focus:border-[#525252] font-mono text-xs transition-colors"
                         required
                     >
-                    <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"></path></svg>
+                    <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#71717a]">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"></path></svg>
                     </div>
                 </div>
             </div>
 
-            <div class="flex items-center justify-between">
-                <div class="flex items-center space-x-2 text-xs text-slate-400">
-                    <span>Preset Operations:</span>
-                    <button type="button" onclick="document.getElementById('admin-cmd').value='flush_cache'" class="hover:text-sky-400 underline font-mono">flush_cache</button>
-                    <span>•</span>
-                    <button type="button" onclick="document.getElementById('admin-cmd').value='sync_backup'" class="hover:text-sky-400 underline font-mono">sync_backup</button>
-                    <span>•</span>
-                    <button type="button" onclick="document.getElementById('admin-cmd').value='restart_service'" class="hover:text-sky-400 underline font-mono">restart_service</button>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center space-x-2 text-xs text-[#71717a]">
+                    <span>Presets:</span>
+                    <button type="button" onclick="document.getElementById('admin-cmd').value='flush_cache'" class="text-[#a1a1aa] hover:text-white underline font-mono">flush_cache</button>
+                    <span>&bull;</span>
+                    <button type="button" onclick="document.getElementById('admin-cmd').value='sync_backup'" class="text-[#a1a1aa] hover:text-white underline font-mono">sync_backup</button>
+                    <span>&bull;</span>
+                    <button type="button" onclick="document.getElementById('admin-cmd').value='restart_service'" class="text-[#a1a1aa] hover:text-white underline font-mono">restart_service</button>
                 </div>
-                <button type="submit" class="inline-flex items-center px-5 py-2.5 rounded-lg text-sm font-semibold bg-rose-600 hover:bg-rose-500 text-white transition-colors shadow-md shadow-rose-600/20">
-                    <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                <button type="submit" class="inline-flex items-center px-4 py-2 rounded-md text-xs font-medium bg-red-600 hover:bg-red-500 text-white transition-colors">
                     Execute Command
                 </button>
             </div>
@@ -57,14 +56,14 @@
 
     <!-- Command Execution Result -->
     {% if action_msg %}
-    <div class="bg-slate-950 border {% if is_csrf %}border-rose-800 bg-rose-950/20{% else %}border-emerald-800 bg-emerald-950/20{% endif %} rounded-xl p-5 shadow-xl">
-        <div class="flex items-center space-x-3">
+    <div class="border {% if is_csrf %}border-red-500/30 bg-red-500/5{% else %}border-emerald-500/30 bg-emerald-500/5{% endif %} rounded-lg p-4">
+        <div class="flex items-center space-x-2.5">
             {% if is_csrf %}
-            <span class="w-3 h-3 rounded-full bg-rose-500 animate-ping"></span>
-            <span class="text-sm font-semibold text-rose-300 font-mono">{{ action_msg }}</span>
+            <span class="w-2 h-2 rounded-full bg-red-500"></span>
+            <span class="text-xs font-medium text-red-400 font-mono">{{ action_msg }}</span>
             {% else %}
-            <span class="w-3 h-3 rounded-full bg-emerald-500"></span>
-            <span class="text-sm font-semibold text-emerald-300 font-mono">{{ action_msg }}</span>
+            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+            <span class="text-xs font-medium text-emerald-400 font-mono">{{ action_msg }}</span>
             {% endif %}
         </div>
     </div>
