@@ -175,11 +175,18 @@
                     Mutate Surface
                 </button>
                 <button onclick="flushFirewall()"
-                        class="inline-flex items-center px-3 py-1.5 rounded-md text-xs font-medium bg-[#0a0a0a] hover:bg-red-950/30 text-red-400 border border-[#262626] hover:border-red-900/60 transition-colors">
+                        class="inline-flex items-center px-3 py-1.5 rounded-md text-xs font-medium bg-[#0a0a0a] hover:bg-red-950/30 text-red-400 border border-[#262626] hover:border-red-900/60 active:scale-[0.98] transition-all">
                     <svg class="w-3.5 h-3.5 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
                     </svg>
                     Flush Rules
+                </button>
+                <button onclick="resetSystem()"
+                        class="inline-flex items-center px-3 py-1.5 rounded-md text-xs font-medium bg-white hover:bg-[#e5e5e5] text-black active:scale-[0.98] transition-all">
+                    <svg class="w-3.5 h-3.5 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"></path>
+                    </svg>
+                    Reset System
                 </button>
             </div>
         </div>
@@ -789,6 +796,15 @@
             const banner = document.getElementById('sim-feedback');
             banner.className = "mt-4 p-3 rounded-md border border-[#262626] bg-[#111111] text-xs font-mono text-[#ededed] block";
             banner.innerHTML = `<span class="text-[#a1a1aa]">[SURFACE MUTATED]</span> Advanced to Gen ${data.generation} (Seed ${data.seed}).`;
+            fetchStatus();
+        }
+
+        async function resetSystem() {
+            const res = await fetch('/api/reset_system', { method: 'POST' });
+            const data = await res.json();
+            const banner = document.getElementById('sim-feedback');
+            banner.className = "mt-4 p-3 rounded-md border border-emerald-500/25 bg-emerald-500/5 text-xs font-mono text-emerald-300 block";
+            banner.innerHTML = `[SYSTEM RESET] Restored to Gen ${data.generation} (Seed ${data.seed}). Default routes (/login, /search), firewall, and session locks cleared.`;
             fetchStatus();
         }
 

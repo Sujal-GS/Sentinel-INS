@@ -153,3 +153,10 @@ class MutationEngine:
         self.current_seed = new_seed
         self.state = self.generate_surface(self.current_generation, self.current_seed)
         return self.state
+
+    def reset(self, initial_seed: int = 1000) -> HoneynetState:
+        """Reset honeynet surface back to Generation 0 with default canonical routes."""
+        self.current_generation = 0
+        self.current_seed = initial_seed
+        self.state = self.generate_surface(self.current_generation, self.current_seed)
+        return self.state

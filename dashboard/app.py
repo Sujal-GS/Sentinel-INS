@@ -317,6 +317,31 @@ def create_dashboard_app(loop: Optional[SentinelClosedLoop] = None) -> Flask:
             "routes": new_state.routes,
         })
 
+    @app.route("/api/reset_system", methods=["POST"])
+    @login_required
+    def reset_system():
+        """Human-in-the-loop full reset: restore Gen 0 routes, clear blocks, and reset telemetry."""
+        if hasattr(loop_instance, "blocked_sessions"):
+            loop_instance.blocked_sessions.clear()
+        if hasattr(loop_instance, "detector") and hasattr(loop_instance.detector, "clear_all_sessions"):
+            loop_instance.detector.clear_all_sessions()
+        if hasattr(loop_instance.firewall, "teardown"):
+            loop_instance.firewall.teardown()
+        else:
+            loop_instance.firewall.flush_all()
+
+        reset_state = loop_instance.mutation_engine.reset(1000)
+        loop_instance.loop_events.clear()
+        loop_instance.telemetry.records.clear()
+
+        return jsonify({
+            "status": "SYSTEM_RESET",
+            "generation": reset_state.generation,
+            "seed": reset_state.seed,
+            "routes": reset_state.routes,
+            "message": "System reset to Gen 0 (Seed 1000). All firewall rules, session blocks, and telemetry cleared.",
+        })
+
     return app
 
 
