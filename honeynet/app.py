@@ -47,9 +47,14 @@ def create_honeynet_app(mutation_engine: Optional[MutationEngine] = None,
     logger = session_logger or SessionLogger()
 
     # In-memory guestbook comments for XSS tracking
-    comments_store: List[Dict[str, str]] = [
-        {"author": "System Admin", "comment": "Welcome to the Nexus Core portal. Please report platform issues to secops."}
-    ]
+    default_comment = {"author": "System Admin", "comment": "Welcome to the Nexus Core portal. Please report platform issues to secops."}
+    comments_store: List[Dict[str, str]] = [dict(default_comment)]
+
+    def reset_comments():
+        comments_store.clear()
+        comments_store.append(dict(default_comment))
+
+    app.reset_comments = reset_comments
 
     def _get_session_id() -> str:
         # Trace session from header, cookie, or default

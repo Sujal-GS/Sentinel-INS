@@ -331,6 +331,8 @@ def create_dashboard_app(loop: Optional[SentinelClosedLoop] = None) -> Flask:
             loop_instance.firewall.flush_all()
 
         reset_state = loop_instance.mutation_engine.reset(1000)
+        if hasattr(loop_instance.honeynet_app, "reset_comments"):
+            loop_instance.honeynet_app.reset_comments()
         loop_instance.loop_events.clear()
         loop_instance.telemetry.records.clear()
 

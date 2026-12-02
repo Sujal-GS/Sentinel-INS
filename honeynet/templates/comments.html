@@ -80,9 +80,9 @@
                     </div>
                     <span class="text-[11px] text-[#71717a] font-mono">Logged</span>
                 </div>
-                <!-- Safe rendering sink that reflects content for lab verification -->
-                <div class="text-xs text-[#ededed] leading-relaxed">
-                    {{ c.comment | safe }}
+                <!-- Auto-escaped sink: displays XSS payload safely without executing scripts in operator browsers -->
+                <div class="text-xs text-[#ededed] leading-relaxed font-mono">
+                    {{ c.comment }}
                 </div>
             </div>
             {% endfor %}
