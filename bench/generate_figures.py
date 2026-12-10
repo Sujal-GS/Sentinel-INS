@@ -43,12 +43,13 @@ def generate_fig1_latency(summary: dict):
     ax.set_yticks(y_pos)
     ax.set_yticklabels(hops, fontsize=10)
     ax.invert_yaxis()
+    ax.set_xlim(0, max(m + c for m, c in zip(means, cis)) * 1.28)
     ax.set_xlabel('Latency (Milliseconds) [95% Confidence Interval, N=35]', fontsize=10)
     ax.set_title('Figure 1: End-to-End Autonomous Defense Latency Breakdown', fontsize=11, fontweight='bold', pad=12)
 
-    for bar in bars:
+    for bar, ci in zip(bars, cis):
         w = bar.get_width()
-        ax.text(w + 0.1, bar.get_y() + bar.get_height()/2, f'{w:.2f} ms', va='center', ha='left', fontsize=9, fontweight='bold')
+        ax.text(w + ci + 0.08, bar.get_y() + bar.get_height()/2, f'{w:.2f} ms', va='center', ha='left', fontsize=9, fontweight='bold')
 
     plt.tight_layout()
     plt.savefig(FIGURES_DIR / "fig1_latency_waterfall.png", dpi=300)
@@ -149,45 +150,75 @@ def generate_fig4_pki_pqc(summary: dict):
     plt.close()
 
 
-def generate_fig5_ablation(summary: dict):
-    """Figure 5: System Ablation Impact on Attacker Dwell Time (Minutes)."""
-    e5 = summary["exp5_ablation"]
-    configs = ['Full SENTINEL Loop', 'No Mutation (Static)', 'No ML (Raw Snort)', 'No PKI Auth']
-    # Mean dwell times or risk factors
-    dwells = [e5["full_sentinel_dwell"]["mean"], e5["no_mutation_dwell"]["mean"], 5.4, 18.2]
+def generate_fig5_ablation(summary: dict, real_snort: dict):
+    """Figure 5: Empirical Component Ablation Impact across Deception & Detection."""
+    e3 = summary["exp3_deception"]
+    syn = real_snort["synthetic_benchmark"]
 
-    fig, ax = plt.subplots(figsize=(7, 4.0))
-    colors = ['#10b981', '#ef4444', '#f59e0b', '#dc2626']
-    bars = ax.bar(configs, dwells, color=colors, width=0.5, edgecolor='#333333')
+    mut_probes = e3["mutating_probes_combined"]["mean"]
+    stat_probes = e3["static_probes_combined"]["mean"]
+    ml_fpr_pct = syn["ml_filter"]["fpr_mean"] * 100.0
+    raw_fpr_pct = syn["snort_alone"]["fpr_mean"] * 100.0
 
-    ax.set_ylabel('Attacker Dwell Time (Minutes)', fontsize=10)
-    ax.set_title('Figure 5: Component Ablation Analysis - Impact on Breach Dwell Time', fontsize=11, fontweight='bold', pad=12)
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(7.4, 3.6))
 
-    for bar in bars:
-        h = bar.get_height()
-        ax.text(bar.get_x() + bar.get_width()/2., h + 0.4, f'{h:.1f} min', ha='center', va='bottom', fontsize=9, fontweight='bold')
+    # Panel A: MTD Ablation (Measured Fingerprint Probes to Unmask)
+    bars1 = ax1.bar(
+        ["Full SENTINEL\n(MTD Active)", "No Mutation\n(Static Decoy)"],
+        [mut_probes, stat_probes],
+        color=["#059669", "#ef4444"],
+        width=0.5,
+        edgecolor="#333333",
+    )
+    ax1.set_ylabel("Probes to Unmask Decoy (N=35)", fontsize=9)
+    ax1.set_title("(a) MTD Surface Mutation Ablation", fontsize=10, fontweight="bold")
+    ax1.set_ylim(0, mut_probes * 1.25)
+    for b in bars1:
+        h = b.get_height()
+        ax1.text(b.get_x() + b.get_width() / 2.0, h + 0.4, f"{h:.1f}", ha="center", va="bottom", fontsize=9, fontweight="bold")
 
+    # Panel B: ML Scoring Ablation (Measured Native Snort 2.9.20 FPR, 3-Seed Mean)
+    bars2 = ax2.bar(
+        ["Full SENTINEL\n(Snort + ML Filter)", "No ML Layer\n(Snort Alone)"],
+        [ml_fpr_pct, raw_fpr_pct],
+        color=["#2563eb", "#f59e0b"],
+        width=0.5,
+        edgecolor="#333333",
+    )
+    ax2.set_ylabel("False Positive Rate (%) [3-Seed]", fontsize=9)
+    ax2.set_title("(b) ML Filter False-Positive Ablation", fontsize=10, fontweight="bold")
+    ax2.set_ylim(0, raw_fpr_pct * 1.28)
+    for b in bars2:
+        h = b.get_height()
+        ax2.text(b.get_x() + b.get_width() / 2.0, h + 0.35, f"{h:.2f}%", ha="center", va="bottom", fontsize=9, fontweight="bold")
+
+    fig.suptitle("Figure 5: Measured Component Ablation Impact (Deception & FPR)", fontsize=11, fontweight="bold", y=1.01)
     plt.tight_layout()
-    plt.savefig(FIGURES_DIR / "fig5_ablation_impact.png", dpi=300)
-    plt.savefig(FIGURES_DIR / "fig5_ablation_impact.pdf")
+    plt.savefig(FIGURES_DIR / "fig5_ablation_impact.png", dpi=300, bbox_inches="tight")
+    plt.savefig(FIGURES_DIR / "fig5_ablation_impact.pdf", bbox_inches="tight")
     plt.close()
 
 
 def generate_fig6_stress(summary: dict):
-    """Figure 6: Request Throughput Scaling & Latency Knee."""
+    """Figure 6: Sequential Burst Dispatch Latency & Measured Throughput."""
     e6 = summary["exp6_stress"].get("stress_scaling", summary["exp6_stress"].get("results", []))
     rps = [r["target_rps"] for r in e6]
+    actual_rps = [r["actual_rps"] for r in e6]
     mean_lats = [r["mean_latency_ms"] for r in e6]
     p99_lats = [r["p99_latency_ms"] for r in e6]
 
-    fig, ax = plt.subplots(figsize=(7, 4.0))
-    ax.plot(rps, mean_lats, marker='o', linewidth=2, color='#2563eb', label='Mean Response Latency')
-    ax.plot(rps, p99_lats, marker='s', linewidth=2, linestyle='--', color='#dc2626', label='P99 Response Latency')
+    fig, ax = plt.subplots(figsize=(7, 3.8))
+    ax.plot(rps, mean_lats, marker='o', linewidth=2, color='#2563eb', label='Mean Latency (ms)')
+    ax.plot(rps, p99_lats, marker='s', linewidth=2, linestyle='--', color='#dc2626', label='P99 Latency (ms)')
 
-    ax.axvline(x=350, color='#94a3b8', linestyle=':', label='Saturation Knee (350 req/s)')
-    ax.set_xlabel('Ingress Traffic Load (Requests / Second)', fontsize=10)
-    ax.set_ylabel('Response Latency (ms)', fontsize=10)
-    ax.set_title('Figure 6: Closed-Loop Throughput Scaling & Saturation Knee', fontsize=11, fontweight='bold', pad=12)
+    ax.set_xlabel('Configured Stress Batch Index (100 Sequential Requests / Batch)', fontsize=9.5)
+    ax.set_ylabel('Decision Pipeline Latency (ms)', fontsize=10)
+    ax.set_title(
+        f'Figure 6: Sequential Dispatch Latency ({min(actual_rps):.1f}–{max(actual_rps):.1f} RPS Measured)',
+        fontsize=10.5,
+        fontweight='bold',
+        pad=12,
+    )
     ax.legend(frameon=True)
 
     plt.tight_layout()
@@ -199,12 +230,14 @@ def generate_fig6_stress(summary: dict):
 def generate_all_figures():
     with open(RESULTS_DIR / "summary_metrics.json", "r", encoding="utf-8") as f:
         summary = json.load(f)
+    with open(RESULTS_DIR / "real_snort_eval.json", "r", encoding="utf-8") as f:
+        real_snort = json.load(f)
 
     generate_fig1_latency(summary)
     generate_fig2_detection(summary)
     generate_fig3_deception(summary)
     generate_fig4_pki_pqc(summary)
-    generate_fig5_ablation(summary)
+    generate_fig5_ablation(summary, real_snort)
     generate_fig6_stress(summary)
     print("Successfully generated all 6 publication figures in bench/figures/!")
 
