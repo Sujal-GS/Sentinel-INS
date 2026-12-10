@@ -10,10 +10,6 @@
 [![Post-Quantum](https://img.shields.io/badge/PQC-NIST%20FIPS%20203%20ML--KEM--768-purple.svg)](#64-control-plane--custom-pki--hybrid-post-quantum-crypto-pki)
 [![Kernel Firewall](https://img.shields.io/badge/Firewall-Linux%20nftables-red.svg)](#63-neutralization--autonomous-kernel-response-engine-response)
 
-**Course:** Information and Network Security (`CB2102-1`, IPCC, 4 Credits)  
-**Degree:** B.Tech. Computer Science and Engineering (Cyber Security), 2024–2028  
-**Institution:** NMAM Institute of Technology, Nitte (Deemed to be University), Karnataka, India
-
 <p align="center">
   <img src="docs/images/sentinel-hero.png" alt="SENTINEL Public Showcase Hero Section" width="100%" />
 </p>
@@ -328,8 +324,8 @@ In sequential 100-request burst stress testing (`exp6_stress`), SENTINEL's singl
 
 ```bash
 # 1. Clone and install Python dependencies
-git clone https://github.com/Sujalgs579/sentinal.git
-cd sentinal
+git clone https://github.com/Sujal-GS/Sentinel-INS.git
+cd Sentinel-INS
 pip install -r requirements.txt
 
 # 2. Launch SOC Command Center (:8000) + Adaptive Honeynet (:5000)
@@ -390,7 +386,7 @@ The test suite comprises **51 automated tests** (`49` host-independent core/secu
 | `tests/test_closed_loop.py` | 2 | Full 6-hop closed-loop execution + per-hop latency telemetry capture. |
 
 ```text
-sentinal/
+Sentinel-INS/
 ├── attacker/             # 5 programmatic adversary & fingerprinter agents
 ├── bench/                # Experiment runners, raw JSON/CSV results/, publication figures/
 ├── dashboard/            # Flask SOC Command Center (:8000), RBAC auth.py & Geist UI templates/
