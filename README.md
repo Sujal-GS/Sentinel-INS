@@ -5,6 +5,7 @@
 > **NEVER STATIC.** An autonomous, post-quantum authenticated, closed-loop network defense platform uniting adaptive web deception, Snort 2.9.20 + GBDT intrusion detection, NIST FIPS 203 ML-KEM-768 PKI control signaling, live Linux `nftables` kernel enforcement, and an operator-authenticated SOC command center.
 
 [![Tests](https://img.shields.io/badge/tests-51%20total%20(49%20core%20%2B%202%20kernel)-brightgreen.svg)](#10-automated-verification--repository-tree)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](#12-license)
 [![Python](https://img.shields.io/badge/python-3.12%2B-blue.svg)](#9-installation-local-execution--vps-deployment)
 [![IDS Engine](https://img.shields.io/badge/IDS-Snort%202.9.20%20%2B%20GBDT-orange.svg)](#62-interception--dual-engine-snort--ml-ids-ids)
 [![Post-Quantum](https://img.shields.io/badge/PQC-NIST%20FIPS%20203%20ML--KEM--768-purple.svg)](#64-control-plane--custom-pki--hybrid-post-quantum-crypto-pki)
@@ -33,6 +34,7 @@
 9. [Installation, Local Execution & VPS Deployment](#9-installation-local-execution--vps-deployment)
 10. [Automated Verification & Repository Tree](#10-automated-verification--repository-tree)
 11. [Safety Boundaries, Honest Disclosures & Future Scope](#11-safety-boundaries-honest-disclosures--future-scope)
+12. [License](#12-license)
 
 ---
 
@@ -401,6 +403,7 @@ Sentinel-INS/
 ├── sentinel_loop.py      # Synchronous closed-loop callback orchestrator
 ├── docker-compose.yml    # 3-subnet container topology (attacker_net, dmz_net, control_net)
 ├── Dockerfile            # Container runtime definition
+├── LICENSE               # MIT License
 ├── Makefile              # up / demo / test / bench / paper / clean automation
 └── requirements.txt      # Cryptographic, ML, web & testing dependencies
 ```
@@ -417,3 +420,9 @@ Sentinel-INS/
 
 ### Future Scope
 Future enhancements will focus on migrating SENTINEL from single-host local execution to a hardened cloud Linux VPS deployment to enable cross-network evaluation over public infrastructure. This deployment strategy incorporates reverse-proxied HTTPS termination with real client-IP attribution, management-plane safelisting to preserve administrative access during live kernel-level `nftables` blocking, and native Snort execution without virtualization bridge overhead. Additionally, the architecture will be extended toward a distributed multi-node topology—separating public-facing decoy instances from the detection and response control plane across distinct networks using the hybrid ML-KEM-768 PKI channel—alongside upcoming operational features such as expanded multi-service deception coverage, persistent telemetry storage, automated alerting/reporting capabilities, persistent `AF_PACKET` DAQ streaming for Snort, `XDP`/`eBPF` edge filtering, and constrained LLM decoy synthesis.
+
+---
+
+## 12. License
+
+This project is licensed under the **MIT License** — see the [`LICENSE`](LICENSE) file for full details.
